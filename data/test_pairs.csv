@@ -1,0 +1,3 @@
+name,img1,img2,condition,severity,gt_flow
+clean_0023_0024,data/test_images/frame_0023.png,data/test_images/frame_0024.png,clean,0,
+clean_0016_0017,data/test_images/frame_0016.png,data/test_images/frame_0017.png,clean,0,

@@ -1,0 +1,11 @@
+torch
+torchvision
+torchaudio
+numpy
+opencv-python
+scipy
+matplotlib
+safetensors
+huggingface_hub
+Pillow
+tqdm
