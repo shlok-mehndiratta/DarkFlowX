@@ -131,32 +131,61 @@ def discover_samples(
     scenes,
     severities,
 ):
+    allowed_scenes = set(scenes)
     samples = []
 
     for severity in severities:
         severity_root = dataset_root / severity
 
-        for scene in scenes:
-            scene_root = severity_root / scene
+        if not severity_root.exists():
+            continue
 
-            if not scene_root.exists():
-                raise FileNotFoundError(
-                    f"Scene directory not found: {scene_root}"
-                )
+        subdirs = sorted(p for p in severity_root.iterdir() if p.is_dir())
+        if not subdirs:
+            continue
 
-            for pair_dir in sorted(
-                p for p in scene_root.iterdir()
-                if p.is_dir()
-            ):
+        is_nested = any(sub.name in allowed_scenes for sub in subdirs)
+
+        if is_nested:
+            for scene in scenes:
+                scene_root = severity_root / scene
+                if not scene_root.exists():
+                    continue
+
+                for pair_dir in sorted(
+                    p for p in scene_root.iterdir()
+                    if p.is_dir()
+                ):
+                    flow_gt = pair_dir / "flow_gt.flo"
+                    if not flow_gt.exists():
+                        continue
+
+                    samples.append(
+                        {
+                            "severity": severity,
+                            "scene": scene,
+                            "pair": pair_dir.name,
+                            "flow_gt": flow_gt,
+                        }
+                    )
+        else:
+            for pair_dir in subdirs:
+                matched_scene = None
+                for s in allowed_scenes:
+                    if f"_{s}_" in pair_dir.name:
+                        matched_scene = s
+                        break
+                if matched_scene is None:
+                    continue
+
                 flow_gt = pair_dir / "flow_gt.flo"
-
                 if not flow_gt.exists():
                     continue
 
                 samples.append(
                     {
                         "severity": severity,
-                        "scene": scene,
+                        "scene": matched_scene,
                         "pair": pair_dir.name,
                         "flow_gt": flow_gt,
                     }

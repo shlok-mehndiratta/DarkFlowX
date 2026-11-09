@@ -23,7 +23,7 @@ if str(PROJECT_ROOT) not in sys.path:
 # Reuse the existing verified SEA-RAFT implementation
 # ============================================================
 
-from models.infer_sea_raft import run_inference  # noqa: E402
+from models.infer_sea_raft import run_inference, load_model  # noqa: E402
 
 
 # ============================================================
@@ -53,41 +53,66 @@ def discover_samples(
     scenes: List[str],
     severities: List[str],
 ):
+    allowed_scenes = set(scenes)
     samples = []
 
     for severity in severities:
         severity_root = dataset_root / severity
 
         if not severity_root.exists():
-            raise FileNotFoundError(
-                f"Severity directory not found: {severity_root}"
-            )
+            continue
 
-        for scene in scenes:
-            scene_root = severity_root / scene
+        subdirs = sorted(p for p in severity_root.iterdir() if p.is_dir())
+        if not subdirs:
+            continue
 
-            if not scene_root.exists():
-                raise FileNotFoundError(
-                    f"Scene directory not found: {scene_root}"
-                )
+        is_nested = any(sub.name in allowed_scenes for sub in subdirs)
 
-            for pair_dir in sorted(
-                p for p in scene_root.iterdir()
-                if p.is_dir()
-            ):
+        if is_nested:
+            for scene in scenes:
+                scene_root = severity_root / scene
+                if not scene_root.exists():
+                    continue
+
+                for pair_dir in sorted(
+                    p for p in scene_root.iterdir()
+                    if p.is_dir()
+                ):
+                    image1 = pair_dir / "frame_01.png"
+                    image2 = pair_dir / "frame_02.png"
+
+                    if not image1.exists() or not image2.exists():
+                        continue
+
+                    samples.append(
+                        {
+                            "severity": severity,
+                            "scene": scene,
+                            "pair": pair_dir.name,
+                            "image1": image1,
+                            "image2": image2,
+                        }
+                    )
+        else:
+            for pair_dir in subdirs:
+                matched_scene = None
+                for s in allowed_scenes:
+                    if f"_{s}_" in pair_dir.name:
+                        matched_scene = s
+                        break
+                if matched_scene is None:
+                    continue
+
                 image1 = pair_dir / "frame_01.png"
                 image2 = pair_dir / "frame_02.png"
 
-                if not image1.exists():
-                    continue
-
-                if not image2.exists():
+                if not image1.exists() or not image2.exists():
                     continue
 
                 samples.append(
                     {
                         "severity": severity,
-                        "scene": scene,
+                        "scene": matched_scene,
                         "pair": pair_dir.name,
                         "image1": image1,
                         "image2": image2,
@@ -202,6 +227,15 @@ def main():
     total_processed = 0
     total_skipped = 0
 
+    print()
+    print("=" * 60)
+    print("Initializing SEA-RAFT model...")
+    print("=" * 60)
+    sea_model, sea_args = load_model(
+        checkpoint=checkpoint,
+        device=requested_device,
+    )
+
     # --------------------------------------------------------
     # Process each split
     # --------------------------------------------------------
@@ -262,20 +296,13 @@ def main():
                 f"{sample['pair']}"
             )
 
-            # ------------------------------------------------
-            # Call the existing verified SEA-RAFT inference.
-            #
-            # IMPORTANT:
-            # We do not load SEA-RAFT ourselves here.
-            # models/infer_sea_raft.py remains the single
-            # source of truth for model loading and inference.
-            # ------------------------------------------------
-
             result = run_inference(
                 img1_path=sample["image1"],
                 img2_path=sample["image2"],
                 device=requested_device,
                 checkpoint=checkpoint,
+                model=sea_model,
+                args=sea_args,
             )
 
             flow = result["flow"]

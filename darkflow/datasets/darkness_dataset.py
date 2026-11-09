@@ -132,70 +132,67 @@ class DarknessDataset(Dataset):
             )
 
     def _discover_samples(self) -> List[Sample]:
-        allowed_scenes = set(
-            self.scene_splits[self.split]
-        )
-
+        allowed_scenes = set(self.scene_splits[self.split])
         samples: List[Sample] = []
 
         for severity in self.severities:
-            severity_dir = (
-                self.dataset_root / severity
-            )
-
+            severity_dir = self.dataset_root / severity
             if not severity_dir.exists():
-                raise FileNotFoundError(
-                    f"Missing severity directory: "
-                    f"{severity_dir}"
-                )
+                continue
 
-            for scene_dir in sorted(
-                severity_dir.iterdir()
-            ):
-                if not scene_dir.is_dir():
-                    continue
+            subdirs = sorted(p for p in severity_dir.iterdir() if p.is_dir())
+            if not subdirs:
+                continue
 
-                if scene_dir.name not in allowed_scenes:
-                    continue
+            is_nested = any(sub.name in allowed_scenes for sub in subdirs)
 
-                for pair_dir in sorted(
-                    scene_dir.iterdir()
-                ):
-                    if not pair_dir.is_dir():
+            if is_nested:
+                for scene_dir in subdirs:
+                    if scene_dir.name not in allowed_scenes:
                         continue
 
-                    image1 = (
-                        pair_dir / "frame_01.png"
-                    )
-                    image2 = (
-                        pair_dir / "frame_02.png"
-                    )
-                    flow_gt = (
-                        pair_dir / "flow_gt.flo"
-                    )
+                    for pair_dir in sorted(scene_dir.iterdir()):
+                        if not pair_dir.is_dir():
+                            continue
 
-                    required = (
-                        image1,
-                        image2,
-                        flow_gt,
-                    )
+                        image1 = pair_dir / "frame_01.png"
+                        image2 = pair_dir / "frame_02.png"
+                        flow_gt = pair_dir / "flow_gt.flo"
 
-                    missing = [
-                        str(path)
-                        for path in required
-                        if not path.exists()
-                    ]
+                        if not image1.exists() or not image2.exists() or not flow_gt.exists():
+                            continue
 
-                    if missing:
-                        raise FileNotFoundError(
-                            "Missing files:\n"
-                            + "\n".join(missing)
+                        samples.append(
+                            Sample(
+                                severity=severity,
+                                scene=scene_dir.name,
+                                pair_dir=pair_dir,
+                                image1=image1,
+                                image2=image2,
+                                flow_gt=flow_gt,
+                            )
                         )
+            else:
+                for pair_dir in subdirs:
+                    matched_scene = None
+                    for s in allowed_scenes:
+                        if f"_{s}_" in pair_dir.name:
+                            matched_scene = s
+                            break
+                    if matched_scene is None:
+                        continue
+
+                    image1 = pair_dir / "frame_01.png"
+                    image2 = pair_dir / "frame_02.png"
+                    flow_gt = pair_dir / "flow_gt.flo"
+
+                    if not image1.exists() or not image2.exists() or not flow_gt.exists():
+                        continue
 
                     samples.append(
                         Sample(
                             severity=severity,
-                            scene=scene_dir.name,
+                            scene=matched_scene,
                             pair_dir=pair_dir,
                             image1=image1,
                             image2=image2,

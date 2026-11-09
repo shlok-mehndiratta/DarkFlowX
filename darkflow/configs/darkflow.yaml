@@ -1,7 +1,6 @@
 dataset:
-  root: "PATH/TO/darkness"
+  root: "data/corrupted_pairs/darkness"
   severities:
-    - S0
     - S1
     - S2
     - S3
@@ -41,7 +40,7 @@ splits:
 
 searaft:
   checkpoint: "checkpoints/sea_raft_spring_M/model.safetensors"
-  device: "mps"
+  device: "cuda"
   iterations: 12
 
 observability:
@@ -56,7 +55,7 @@ features:
 
 training:
   batch_size: 2
-  num_workers: 0
+  num_workers: 2
   epochs: 50
   learning_rate: 0.0001
   weight_decay: 0.0001
@@ -64,7 +63,7 @@ training:
   lambda_obs: 1.0
   lambda_flow: 1.0
 
-  device: "mps"
+  device: "cuda"
 
   checkpoint_dir: "training/checkpoints"
   log_dir: "training/logs"

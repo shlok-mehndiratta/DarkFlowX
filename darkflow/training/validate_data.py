@@ -136,9 +136,9 @@ def main():
 
     parser.add_argument(
         "--severity",
-        action="append",
+        nargs="+",
         default=None,
-        help="Validate only selected severity. Can be repeated.",
+        help="Validate only selected severity (e.g. S4 or S1 S2 S3 S4).",
     )
 
     parser.add_argument(

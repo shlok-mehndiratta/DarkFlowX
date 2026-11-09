@@ -42,6 +42,22 @@ def load_npy(path: Path) -> np.ndarray:
     return array.astype(np.float32)
 
 
+def load_flow(path: Path) -> np.ndarray:
+    if not path.exists():
+        raise FileNotFoundError(f"Missing flow file: {path}")
+
+    if path.suffix == ".flo":
+        from darkflow.datasets.darkness_dataset import read_flo
+        array = read_flo(path)
+    else:
+        array = np.load(path)
+
+    if not np.isfinite(array).all():
+        raise ValueError(f"NaN/Inf detected in flow: {path}")
+
+    return array.astype(np.float32)
+
+
 def flow_hwc_to_chw(flow: np.ndarray) -> np.ndarray:
     """
     Convert optical flow from [H,W,2] to [2,H,W].
@@ -125,94 +141,134 @@ class DarkFlowTrainingDataset(Dataset):
         self.samples = self._discover_samples()
 
     def _discover_samples(self) -> list[dict]:
-
+        allowed_scenes = set(self.scenes)
         samples = []
 
         for severity in self.severities:
+            severity_root = self.dataset_root / severity
+            if not severity_root.exists():
+                continue
 
-            for scene in self.scenes:
+            subdirs = sorted(p for p in severity_root.iterdir() if p.is_dir())
+            if not subdirs:
+                continue
 
-                pair_root = (
-                    self.dataset_root
-                    / severity
-                    / scene
-                )
+            is_nested = any(sub.name in allowed_scenes for sub in subdirs)
 
-                if not pair_root.exists():
-                    raise FileNotFoundError(
-                        f"Dataset scene directory not found: "
-                        f"{pair_root}"
-                    )
+            if is_nested:
+                for scene in self.scenes:
+                    pair_root = severity_root / scene
+                    if not pair_root.exists():
+                        continue
 
-                pair_dirs = sorted(
-                    p for p in pair_root.iterdir()
-                    if p.is_dir()
-                )
+                    pair_dirs = sorted(p for p in pair_root.iterdir() if p.is_dir())
+                    for pair_dir in pair_dirs:
+                        pair = pair_dir.name
+                        flow_gt = pair_dir / "flow_gt.flo"
+                        searaft = (
+                            self.searaft_root
+                            / self.split
+                            / severity
+                            / scene
+                            / f"{pair}.npy"
+                        )
+                        gradient = (
+                            self.feature_root
+                            / self.split
+                            / severity
+                            / scene
+                            / "gradient"
+                            / f"{pair}.npy"
+                        )
+                        localised_norm = (
+                            self.feature_root
+                            / self.split
+                            / severity
+                            / scene
+                            / "localised_norm"
+                            / f"{pair}.npy"
+                        )
+                        m_obs_gt = (
+                            self.obs_root
+                            / self.split
+                            / severity
+                            / scene
+                            / f"{pair}.npy"
+                        )
 
-                for pair_dir in pair_dirs:
+                        required = [flow_gt, searaft, gradient, localised_norm, m_obs_gt]
+                        missing = [str(path) for path in required if not path.exists()]
+                        if missing:
+                            raise FileNotFoundError(
+                                "Missing cached training artifact(s):\n" + "\n".join(missing)
+                            )
+
+                        samples.append(
+                            {
+                                "severity": severity,
+                                "scene": scene,
+                                "pair": pair,
+                                "flow_gt": flow_gt,
+                                "f_sea": searaft,
+                                "gradient": gradient,
+                                "localised_norm": localised_norm,
+                                "m_obs_gt": m_obs_gt,
+                            }
+                        )
+            else:
+                for pair_dir in subdirs:
+                    matched_scene = None
+                    for s in allowed_scenes:
+                        if f"_{s}_" in pair_dir.name:
+                            matched_scene = s
+                            break
+                    if matched_scene is None:
+                        continue
 
                     pair = pair_dir.name
-
                     flow_gt = pair_dir / "flow_gt.flo"
-
                     searaft = (
                         self.searaft_root
                         / self.split
                         / severity
-                        / scene
+                        / matched_scene
                         / f"{pair}.npy"
                     )
-
                     gradient = (
                         self.feature_root
                         / self.split
                         / severity
-                        / scene
+                        / matched_scene
                         / "gradient"
                         / f"{pair}.npy"
                     )
-
                     localised_norm = (
                         self.feature_root
                         / self.split
                         / severity
-                        / scene
+                        / matched_scene
                         / "localised_norm"
                         / f"{pair}.npy"
                     )
-
                     m_obs_gt = (
                         self.obs_root
                         / self.split
                         / severity
-                        / scene
+                        / matched_scene
                         / f"{pair}.npy"
                     )
 
-                    required = [
-                        flow_gt,
-                        searaft,
-                        gradient,
-                        localised_norm,
-                        m_obs_gt,
-                    ]
-
-                    missing = [
-                        str(path)
-                        for path in required
-                        if not path.exists()
-                    ]
-
+                    required = [flow_gt, searaft, gradient, localised_norm, m_obs_gt]
+                    missing = [str(path) for path in required if not path.exists()]
                     if missing:
                         raise FileNotFoundError(
-                            "Missing cached training artifact(s):\n"
-                            + "\n".join(missing)
+                            "Missing cached training artifact(s):\n" + "\n".join(missing)
                         )
 
                     samples.append(
                         {
                             "severity": severity,
-                            "scene": scene,
+                            "scene": matched_scene,
                             "pair": pair,
                             "flow_gt": flow_gt,
                             "f_sea": searaft,
@@ -232,7 +288,7 @@ class DarkFlowTrainingDataset(Dataset):
         sample = self.samples[index]
 
         flow_gt = flow_hwc_to_chw(
-            load_npy(sample["flow_gt"])
+            load_flow(sample["flow_gt"])
         )
 
         f_sea = flow_hwc_to_chw(

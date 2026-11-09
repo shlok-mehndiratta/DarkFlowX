@@ -22,11 +22,13 @@ def load_config(config_path: str | Path) -> dict[str, Any]:
         return yaml.safe_load(f)
 
 
-def choose_device(config: dict[str, Any]) -> torch.device:
+def choose_device(config: dict[str, Any], requested_device: str | None = None) -> torch.device:
     """Select configured device with safe fallback."""
 
     requested = str(
-        config.get("training", {}).get("device", "cpu")
+        requested_device
+        if requested_device is not None
+        else config.get("training", {}).get("device", "cpu")
     ).lower()
 
     if requested == "cuda":
@@ -279,6 +281,20 @@ def main():
     )
 
     parser.add_argument(
+        "--device",
+        choices=["cuda", "mps", "cpu"],
+        default=None,
+        help="Device to use for training (overrides config).",
+    )
+
+    parser.add_argument(
+        "--severity",
+        nargs="+",
+        default=None,
+        help="Optional severities to train on (e.g. S4 or S1 S2 S3 S4).",
+    )
+
+    parser.add_argument(
         "--resume",
         default=None,
         help="Optional checkpoint to resume from.",
@@ -293,7 +309,7 @@ def main():
     config = load_config(args.config)
     training_cfg = config["training"]
 
-    device = choose_device(config)
+    device = choose_device(config, requested_device=args.device)
 
     print("=" * 60)
     print("DarkFlow-X Training")
@@ -304,6 +320,7 @@ def main():
     print(f"Learning rate : {training_cfg['learning_rate']}")
     print(f"Lambda obs    : {training_cfg['lambda_obs']}")
     print(f"Lambda flow   : {training_cfg['lambda_flow']}")
+    print(f"Severities    : {args.severity if args.severity else config['dataset']['severities']}")
     print("=" * 60)
 
     # ---------------------------------------------------------
@@ -313,11 +330,13 @@ def main():
     train_dataset = DarkFlowTrainingDataset(
         config_path=args.config,
         split="train",
+        severities=args.severity,
     )
 
     val_dataset = DarkFlowTrainingDataset(
         config_path=args.config,
         split="val",
+        severities=args.severity,
     )
 
     print(f"Train samples : {len(train_dataset)}")

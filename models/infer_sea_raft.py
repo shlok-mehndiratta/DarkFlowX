@@ -62,9 +62,11 @@ class RAFTArgs(dict):
 
 def choose_device():
     """
-    Prefer Apple MPS when available.
-    Otherwise fall back to CPU.
+    Prefer CUDA if available, then Apple MPS, then CPU.
     """
+    if torch.cuda.is_available():
+        return torch.device("cuda")
+
     if torch.backends.mps.is_available():
         return torch.device("mps")
 
@@ -337,6 +339,8 @@ def run_inference(
     img2_path,
     device=None,
     checkpoint=None,
+    model=None,
+    args=None,
 ):
     """
     Run SEA-RAFT optical flow inference.
@@ -355,10 +359,11 @@ def run_inference(
         else choose_device()
     )
 
-    model, args = load_model(
-        checkpoint=checkpoint,
-        device=device
-    )
+    if model is None or args is None:
+        model, args = load_model(
+            checkpoint=checkpoint,
+            device=device
+        )
 
     image1 = read_image(img1_path)
     image2 = read_image(img2_path)
@@ -529,7 +534,7 @@ if __name__ == "__main__":
 
     parser.add_argument(
         "--device",
-        choices=["mps", "cpu"],
+        choices=["mps", "cpu", "cuda"],
         default=None
     )
 

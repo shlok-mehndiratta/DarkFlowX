@@ -55,55 +55,62 @@ def discover_samples(
     scenes: list[str],
     severities: list[str],
 ) -> list[dict]:
-
+    allowed_scenes = set(scenes)
     samples = []
 
     for severity in severities:
         severity_dir = dataset_root / severity
-
         if not severity_dir.exists():
-            raise FileNotFoundError(
-                f"Severity directory not found: {severity_dir}"
-            )
+            continue
 
-        for scene in scenes:
-            scene_dir = severity_dir / scene
+        subdirs = sorted(p for p in severity_dir.iterdir() if p.is_dir())
+        if not subdirs:
+            continue
 
-            if not scene_dir.exists():
-                raise FileNotFoundError(
-                    f"Scene directory not found: {scene_dir}"
-                )
+        is_nested = any(sub.name in allowed_scenes for sub in subdirs)
 
-            pair_dirs = sorted(
-                p for p in scene_dir.iterdir()
-                if p.is_dir()
-            )
+        if is_nested:
+            for scene in scenes:
+                scene_dir = severity_dir / scene
+                if not scene_dir.exists():
+                    continue
 
-            for pair_dir in pair_dirs:
+                for pair_dir in sorted(p for p in scene_dir.iterdir() if p.is_dir()):
+                    image1 = pair_dir / "frame_01.png"
+                    image2 = pair_dir / "frame_02.png"
+                    if not image1.exists() or not image2.exists():
+                        continue
+
+                    samples.append(
+                        {
+                            "split": split,
+                            "severity": severity,
+                            "scene": scene,
+                            "pair": pair_dir.name,
+                            "image1": image1,
+                            "image2": image2,
+                        }
+                    )
+        else:
+            for pair_dir in subdirs:
+                matched_scene = None
+                for s in allowed_scenes:
+                    if f"_{s}_" in pair_dir.name:
+                        matched_scene = s
+                        break
+                if matched_scene is None:
+                    continue
+
                 image1 = pair_dir / "frame_01.png"
                 image2 = pair_dir / "frame_02.png"
-                flow_gt = pair_dir / "flow_gt.flo"
-
-                if not image1.exists():
-                    raise FileNotFoundError(
-                        f"Missing frame_01.png: {image1}"
-                    )
-
-                if not image2.exists():
-                    raise FileNotFoundError(
-                        f"Missing frame_02.png: {image2}"
-                    )
-
-                if not flow_gt.exists():
-                    raise FileNotFoundError(
-                        f"Missing flow_gt.flo: {flow_gt}"
-                    )
+                if not image1.exists() or not image2.exists():
+                    continue
 
                 samples.append(
                     {
                         "split": split,
                         "severity": severity,
-                        "scene": scene,
+                        "scene": matched_scene,
                         "pair": pair_dir.name,
                         "image1": image1,
                         "image2": image2,
