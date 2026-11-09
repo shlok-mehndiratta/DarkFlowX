@@ -1,0 +1,545 @@
+from __future__ import annotations
+
+import argparse
+import json
+import time
+from pathlib import Path
+from typing import Any
+
+import torch
+import yaml
+from torch.utils.data import DataLoader
+
+from darkflow.models.observability_net import ObservabilityNet
+from darkflow.models.flow_refinement_net import FlowRefinementNet
+from darkflow.training.dataset import DarkFlowTrainingDataset
+from darkflow.training.losses import JointLoss
+
+
+def load_config(config_path: str | Path) -> dict[str, Any]:
+    """Load DarkFlow-X YAML configuration."""
+    with open(config_path, "r") as f:
+        return yaml.safe_load(f)
+
+
+def choose_device(config: dict[str, Any]) -> torch.device:
+    """Select configured device with safe fallback."""
+
+    requested = str(
+        config.get("training", {}).get("device", "cpu")
+    ).lower()
+
+    if requested == "cuda":
+        if torch.cuda.is_available():
+            return torch.device("cuda")
+
+        print("WARNING: CUDA unavailable. Falling back to CPU.")
+        return torch.device("cpu")
+
+    if requested == "mps":
+        if torch.backends.mps.is_available():
+            return torch.device("mps")
+
+        print("WARNING: MPS unavailable. Falling back to CPU.")
+        return torch.device("cpu")
+
+    return torch.device("cpu")
+
+
+def create_dataloader(
+    dataset,
+    batch_size: int,
+    num_workers: int,
+    shuffle: bool,
+) -> DataLoader:
+    """Create a DataLoader."""
+
+    return DataLoader(
+        dataset,
+        batch_size=batch_size,
+        shuffle=shuffle,
+        num_workers=num_workers,
+        pin_memory=False,
+        drop_last=False,
+    )
+
+
+def move_batch_to_device(
+    batch: dict[str, Any],
+    device: torch.device,
+) -> dict[str, Any]:
+    """Move tensor entries of a batch to the selected device."""
+
+    result = {}
+
+    for key, value in batch.items():
+        if torch.is_tensor(value):
+            result[key] = value.to(device)
+        else:
+            result[key] = value
+
+    return result
+
+
+def forward_pass(
+    obs_net: torch.nn.Module,
+    flow_net: torch.nn.Module,
+    batch: dict[str, torch.Tensor],
+):
+    """
+    Run the complete DarkFlow-X forward pipeline.
+
+    Auxiliary:
+        Gradient + Localised Norm -> M_obs_pred
+
+    Main:
+        F_sea + Gradient + Localised Norm + M_obs_pred -> F_pred
+    """
+
+    obs_input = torch.cat(
+        [
+            batch["gradient"],
+            batch["localised_norm"],
+        ],
+        dim=1,
+    )
+
+    m_obs_pred = obs_net(obs_input)
+
+    f_pred = flow_net(
+        f_sea=batch["f_sea"],
+        gradient=batch["gradient"],
+        localised_norm=batch["localised_norm"],
+        m_obs_pred=m_obs_pred,
+    )
+
+    return m_obs_pred, f_pred
+
+
+def train_one_epoch(
+    obs_net,
+    flow_net,
+    loader,
+    criterion,
+    optimizer,
+    device,
+):
+    """Train both networks for one epoch."""
+
+    obs_net.train()
+    flow_net.train()
+
+    total_sum = 0.0
+    flow_sum = 0.0
+    obs_sum = 0.0
+    num_batches = 0
+
+    for batch in loader:
+        batch = move_batch_to_device(batch, device)
+
+        optimizer.zero_grad(set_to_none=True)
+
+        m_obs_pred, f_pred = forward_pass(
+            obs_net,
+            flow_net,
+            batch,
+        )
+
+        losses = criterion(
+            flow_pred=f_pred,
+            flow_gt=batch["flow_gt"],
+            m_obs_pred=m_obs_pred,
+            m_obs_gt=batch["m_obs_gt"],
+        )
+
+        losses["total"].backward()
+        optimizer.step()
+
+        total_sum += losses["total"].detach().item()
+        flow_sum += losses["flow"].detach().item()
+        obs_sum += losses["observability"].detach().item()
+
+        num_batches += 1
+
+    if num_batches == 0:
+        raise RuntimeError(
+            "Training DataLoader produced zero batches."
+        )
+
+    return {
+        "total": total_sum / num_batches,
+        "flow": flow_sum / num_batches,
+        "observability": obs_sum / num_batches,
+    }
+
+
+@torch.no_grad()
+def validate(
+    obs_net,
+    flow_net,
+    loader,
+    criterion,
+    device,
+):
+    """Evaluate both networks on the validation set."""
+
+    obs_net.eval()
+    flow_net.eval()
+
+    total_sum = 0.0
+    flow_sum = 0.0
+    obs_sum = 0.0
+    num_batches = 0
+
+    for batch in loader:
+        batch = move_batch_to_device(batch, device)
+
+        m_obs_pred, f_pred = forward_pass(
+            obs_net,
+            flow_net,
+            batch,
+        )
+
+        losses = criterion(
+            flow_pred=f_pred,
+            flow_gt=batch["flow_gt"],
+            m_obs_pred=m_obs_pred,
+            m_obs_gt=batch["m_obs_gt"],
+        )
+
+        total_sum += losses["total"].item()
+        flow_sum += losses["flow"].item()
+        obs_sum += losses["observability"].item()
+
+        num_batches += 1
+
+    if num_batches == 0:
+        raise RuntimeError(
+            "Validation DataLoader produced zero batches."
+        )
+
+    return {
+        "total": total_sum / num_batches,
+        "flow": flow_sum / num_batches,
+        "observability": obs_sum / num_batches,
+    }
+
+
+def build_models(device: torch.device):
+    """Build the two DarkFlow-X networks."""
+
+    obs_net = ObservabilityNet(
+        in_channels=2,
+    ).to(device)
+
+    flow_net = FlowRefinementNet(
+        in_channels=5,
+        out_channels=2,
+    ).to(device)
+
+    return obs_net, flow_net
+
+
+def save_checkpoint(
+    path: Path,
+    epoch: int,
+    obs_net,
+    flow_net,
+    optimizer,
+    train_metrics,
+    val_metrics,
+    config,
+):
+    """Save model, optimizer, metrics, and configuration."""
+
+    checkpoint = {
+        "epoch": epoch,
+        "observability_net": obs_net.state_dict(),
+        "flow_refinement_net": flow_net.state_dict(),
+        "optimizer": optimizer.state_dict(),
+        "train_metrics": train_metrics,
+        "val_metrics": val_metrics,
+        "config": config,
+    }
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+
+    torch.save(checkpoint, path)
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Train DarkFlow-X."
+    )
+
+    parser.add_argument(
+        "--config",
+        default="darkflow/configs/darkflow.yaml",
+        help="Path to DarkFlow-X configuration.",
+    )
+
+    parser.add_argument(
+        "--resume",
+        default=None,
+        help="Optional checkpoint to resume from.",
+    )
+
+    args = parser.parse_args()
+
+    # ---------------------------------------------------------
+    # Configuration
+    # ---------------------------------------------------------
+
+    config = load_config(args.config)
+    training_cfg = config["training"]
+
+    device = choose_device(config)
+
+    print("=" * 60)
+    print("DarkFlow-X Training")
+    print("=" * 60)
+    print(f"Device        : {device}")
+    print(f"Epochs        : {training_cfg['epochs']}")
+    print(f"Batch size    : {training_cfg['batch_size']}")
+    print(f"Learning rate : {training_cfg['learning_rate']}")
+    print(f"Lambda obs    : {training_cfg['lambda_obs']}")
+    print(f"Lambda flow   : {training_cfg['lambda_flow']}")
+    print("=" * 60)
+
+    # ---------------------------------------------------------
+    # Dataset
+    # ---------------------------------------------------------
+
+    train_dataset = DarkFlowTrainingDataset(
+        config_path=args.config,
+        split="train",
+    )
+
+    val_dataset = DarkFlowTrainingDataset(
+        config_path=args.config,
+        split="val",
+    )
+
+    print(f"Train samples : {len(train_dataset)}")
+    print(f"Val samples   : {len(val_dataset)}")
+
+    train_loader = create_dataloader(
+        train_dataset,
+        batch_size=training_cfg["batch_size"],
+        num_workers=training_cfg["num_workers"],
+        shuffle=True,
+    )
+
+    val_loader = create_dataloader(
+        val_dataset,
+        batch_size=training_cfg["batch_size"],
+        num_workers=training_cfg["num_workers"],
+        shuffle=False,
+    )
+
+    # ---------------------------------------------------------
+    # Models
+    # ---------------------------------------------------------
+
+    obs_net, flow_net = build_models(device)
+
+    # ---------------------------------------------------------
+    # Loss
+    # ---------------------------------------------------------
+
+    criterion = JointLoss(
+        lambda_obs=training_cfg["lambda_obs"],
+        lambda_flow=training_cfg["lambda_flow"],
+    )
+
+    # ---------------------------------------------------------
+    # Optimizer
+    # ---------------------------------------------------------
+
+    parameters = (
+        list(obs_net.parameters())
+        + list(flow_net.parameters())
+    )
+
+    optimizer = torch.optim.AdamW(
+        parameters,
+        lr=training_cfg["learning_rate"],
+        weight_decay=training_cfg["weight_decay"],
+    )
+
+    # ---------------------------------------------------------
+    # Resume
+    # ---------------------------------------------------------
+
+    start_epoch = 1
+
+    if args.resume is not None:
+        checkpoint_path = Path(args.resume)
+
+        if not checkpoint_path.exists():
+            raise FileNotFoundError(
+                f"Checkpoint not found: {checkpoint_path}"
+            )
+
+        checkpoint = torch.load(
+            checkpoint_path,
+            map_location=device,
+        )
+
+        obs_net.load_state_dict(
+            checkpoint["observability_net"]
+        )
+
+        flow_net.load_state_dict(
+            checkpoint["flow_refinement_net"]
+        )
+
+        optimizer.load_state_dict(
+            checkpoint["optimizer"]
+        )
+
+        start_epoch = (
+            int(checkpoint["epoch"]) + 1
+        )
+
+        print(
+            f"Resumed from epoch "
+            f"{checkpoint['epoch']}"
+        )
+
+    # ---------------------------------------------------------
+    # Output directories
+    # ---------------------------------------------------------
+
+    checkpoint_dir = Path(
+        training_cfg["checkpoint_dir"]
+    )
+
+    log_dir = Path(
+        training_cfg["log_dir"]
+    )
+
+    checkpoint_dir.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+
+    log_dir.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+
+    history_path = log_dir / "history.json"
+
+    history = []
+
+    if history_path.exists():
+        with open(history_path, "r") as f:
+            history = json.load(f)
+
+    # ---------------------------------------------------------
+    # Training
+    # ---------------------------------------------------------
+
+    for epoch in range(
+        start_epoch,
+        training_cfg["epochs"] + 1,
+    ):
+        start_time = time.time()
+
+        train_metrics = train_one_epoch(
+            obs_net=obs_net,
+            flow_net=flow_net,
+            loader=train_loader,
+            criterion=criterion,
+            optimizer=optimizer,
+            device=device,
+        )
+
+        val_metrics = validate(
+            obs_net=obs_net,
+            flow_net=flow_net,
+            loader=val_loader,
+            criterion=criterion,
+            device=device,
+        )
+
+        elapsed = time.time() - start_time
+
+        record = {
+            "epoch": epoch,
+            "train": train_metrics,
+            "val": val_metrics,
+            "time_seconds": elapsed,
+        }
+
+        history.append(record)
+
+        with open(history_path, "w") as f:
+            json.dump(history, f, indent=2)
+
+        print()
+        print(
+            f"Epoch {epoch}/{training_cfg['epochs']}"
+        )
+        print(
+            f"  Train Total : "
+            f"{train_metrics['total']:.6f}"
+        )
+        print(
+            f"  Train Flow  : "
+            f"{train_metrics['flow']:.6f}"
+        )
+        print(
+            f"  Train Obs   : "
+            f"{train_metrics['observability']:.6f}"
+        )
+        print(
+            f"  Val Total   : "
+            f"{val_metrics['total']:.6f}"
+        )
+        print(
+            f"  Val Flow    : "
+            f"{val_metrics['flow']:.6f}"
+        )
+        print(
+            f"  Val Obs     : "
+            f"{val_metrics['observability']:.6f}"
+        )
+        print(
+            f"  Time        : {elapsed:.1f}s"
+        )
+
+        save_every = training_cfg["save_every"]
+
+        if (
+            epoch % save_every == 0
+            or epoch == training_cfg["epochs"]
+        ):
+            checkpoint_path = (
+                checkpoint_dir
+                / f"darkflow_epoch_{epoch:03d}.pt"
+            )
+
+            save_checkpoint(
+                path=checkpoint_path,
+                epoch=epoch,
+                obs_net=obs_net,
+                flow_net=flow_net,
+                optimizer=optimizer,
+                train_metrics=train_metrics,
+                val_metrics=val_metrics,
+                config=config,
+            )
+
+            print(
+                f"  Checkpoint  : "
+                f"{checkpoint_path}"
+            )
+
+    print()
+    print("Training complete.")
+
+
+if __name__ == "__main__":
+    main()
