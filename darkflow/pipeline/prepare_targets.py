@@ -221,6 +221,13 @@ def main():
     )
 
     parser.add_argument(
+        "--severity",
+        nargs="+",
+        default=None,
+        help="Optional severities to process (e.g. S1 S2).",
+    )
+
+    parser.add_argument(
         "--overwrite",
         action="store_true",
     )
@@ -255,7 +262,11 @@ def main():
 
     for split in splits:
         scenes = config["splits"][split]
-        severities = config["dataset"]["severities"]
+        severities = (
+            args.severity
+            if args.severity
+            else config["dataset"]["severities"]
+        )
 
         print()
         print("=" * 60)
