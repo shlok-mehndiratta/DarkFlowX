@@ -79,6 +79,7 @@ class FlowRefinementNet(nn.Module):
         base_channels: int = 64,
         out_channels: int = 2,
         gated: bool = True,
+        gate_power: int = 3,
     ):
         super().__init__()
 
@@ -94,6 +95,7 @@ class FlowRefinementNet(nn.Module):
             )
 
         self.gated = gated
+        self.gate_power = gate_power
 
         self.in_proj = nn.Sequential(
             nn.Conv2d(
@@ -155,6 +157,34 @@ class FlowRefinementNet(nn.Module):
         Returns:
             [B, 2, H, W]
         """
+        flow, _ = self.forward_with_delta(
+            f_sea=f_sea,
+            gradient=gradient,
+            localised_norm=localised_norm,
+            m_obs_pred=m_obs_pred,
+        )
+        return flow
+
+    def forward_with_delta(
+        self,
+        f_sea: torch.Tensor,
+        gradient: torch.Tensor,
+        localised_norm: torch.Tensor,
+        m_obs_pred: torch.Tensor,
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        """
+        Predict corrected optical flow and return both the refined flow and raw delta_flow.
+
+        Args:
+            f_sea: [B, 2, H, W]
+            gradient: [B, 1, H, W]
+            localised_norm: [B, 1, H, W]
+            m_obs_pred: [B, 1, H, W]
+
+        Returns:
+            flow: [B, 2, H, W]
+            delta_flow: [B, 2, H, W]
+        """
         tensors = {
             "F_sea": f_sea,
             "Gradient": gradient,
@@ -204,12 +234,15 @@ class FlowRefinementNet(nn.Module):
                     f"{name} must have 1 channel, got {tensor.shape[1]}"
                 )
 
+        # Detach M_obs to strictly decouple ObservabilityNet from flow loss backpropagation
+        m_obs_detached = m_obs_pred.detach()
+
         x = torch.cat(
             [
                 f_sea,
                 gradient,
                 localised_norm,
-                m_obs_pred,
+                m_obs_detached,
             ],
             dim=1,
         )
@@ -221,34 +254,11 @@ class FlowRefinementNet(nn.Module):
         delta_flow = self.head(feat)
 
         if self.gated:
-            # Observability gating:
-            # Where m_obs_pred ~ 1 (reliable evidence), gate = (1 - m_obs_pred) ~ 0
-            # Where m_obs_pred ~ 0 (unobservable darkness/glare), gate = (1 - m_obs_pred) ~ 1
-            gate = (1.0 - m_obs_pred).clamp(0.0, 1.0)
-            flow = f_sea + gate * delta_flow
-        else:
-            flow = f_sea + delta_flow
-
-        return flow
-
-    def forward_with_delta(
-        self,
-        f_sea: torch.Tensor,
-        gradient: torch.Tensor,
-        localised_norm: torch.Tensor,
-        m_obs_pred: torch.Tensor,
-    ) -> tuple[torch.Tensor, torch.Tensor]:
-        """
-        Predict corrected optical flow and return both the refined flow and raw delta_flow.
-        """
-        x = torch.cat([f_sea, gradient, localised_norm, m_obs_pred], dim=1)
-        feat = self.in_proj(x)
-        for block in self.blocks:
-            feat = block(feat)
-        delta_flow = self.head(feat)
-
-        if self.gated:
-            gate = (1.0 - m_obs_pred).clamp(0.0, 1.0)
+            # Power-law gating on detached observability:
+            # Where m_obs_detached ~ 1 (reliable evidence), gate = (1 - m_obs)^p ~ 0 (leakage suppression)
+            # Where m_obs_detached ~ 0 (darkness/glare), gate = (1 - m_obs)^p ~ 1 (full residual flow active)
+            clamped_inv = (1.0 - m_obs_detached).clamp(0.0, 1.0)
+            gate = torch.pow(clamped_inv, self.gate_power) if self.gate_power > 1 else clamped_inv
             flow = f_sea + gate * delta_flow
         else:
             flow = f_sea + delta_flow

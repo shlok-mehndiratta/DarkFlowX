@@ -12,15 +12,17 @@ class FlowLoss(nn.Module):
     Inputs:
         pred: [B, 2, H, W]
         target: [B, 2, H, W]
+        weight: Optional [B, 1, H, W] or [B, H, W] spatial weighting mask
 
     Returns:
-        Scalar mean EPE.
+        Scalar mean or weighted EPE.
     """
 
     def forward(
         self,
         pred: torch.Tensor,
         target: torch.Tensor,
+        weight: torch.Tensor | None = None,
     ) -> torch.Tensor:
         if pred.shape != target.shape:
             raise ValueError(
@@ -32,6 +34,11 @@ class FlowLoss(nn.Module):
             pred - target,
             dim=1,
         )
+
+        if weight is not None:
+            if weight.ndim == 4 and weight.shape[1] == 1:
+                weight = weight.squeeze(1)
+            return (error * weight).sum() / weight.sum().clamp(min=1e-6)
 
         return error.mean()
 
@@ -81,15 +88,24 @@ class JointLoss(nn.Module):
 
         L_total = lambda_obs * L_obs
                 + lambda_flow * L_flow
+                + lambda_reg * L_reg
 
-    Returns both the total loss and its individual components.
+    Returns total loss and individual components in a dict:
+        total: weighted combination for backprop
+        flow: unweighted mean EPE (for monitoring & metric tracking)
+        loss_flow: optimized flow loss (gated weighted EPE)
+        observability: M_obs prediction loss
+        reg: L2 regularization on delta_flow (anti-drift in darkness)
     """
 
     def __init__(
         self,
         lambda_obs: float = 10.0,
         lambda_flow: float = 1.0,
+        lambda_reg: float = 1e-4,
         obs_loss_type: str = "mse",
+        use_gated_flow_loss: bool = True,
+        gate_power: int = 3,
     ):
         super().__init__()
 
@@ -103,13 +119,21 @@ class JointLoss(nn.Module):
                 f"lambda_flow must be >= 0, got {lambda_flow}"
             )
 
+        if lambda_reg < 0:
+            raise ValueError(
+                f"lambda_reg must be >= 0, got {lambda_reg}"
+            )
+
         if lambda_obs == 0 and lambda_flow == 0:
             raise ValueError(
-                "At least one loss weight must be non-zero."
+                "At least one of lambda_obs or lambda_flow must be non-zero."
             )
 
         self.lambda_obs = float(lambda_obs)
         self.lambda_flow = float(lambda_flow)
+        self.lambda_reg = float(lambda_reg)
+        self.use_gated_flow_loss = use_gated_flow_loss
+        self.gate_power = gate_power
 
         self.flow_loss = FlowLoss()
         self.observability_loss = ObservabilityLoss(loss_type=obs_loss_type)
@@ -120,24 +144,54 @@ class JointLoss(nn.Module):
         flow_gt: torch.Tensor,
         m_obs_pred: torch.Tensor,
         m_obs_gt: torch.Tensor,
+        delta_flow: torch.Tensor | None = None,
     ) -> dict[str, torch.Tensor]:
-        l_flow = self.flow_loss(
-            flow_pred,
-            flow_gt,
-        )
+        if flow_pred.shape != flow_gt.shape:
+            raise ValueError(
+                f"Flow prediction/target shape mismatch: "
+                f"{tuple(flow_pred.shape)} vs {tuple(flow_gt.shape)}"
+            )
 
+        if m_obs_pred.shape != m_obs_gt.shape:
+            raise ValueError(
+                f"Observability prediction/target shape mismatch: "
+                f"{tuple(m_obs_pred.shape)} vs {tuple(m_obs_gt.shape)}"
+            )
+
+        # 1. Observability loss
         l_obs = self.observability_loss(
             m_obs_pred,
             m_obs_gt,
         )
 
+        # 2. Flow loss (endpoint error)
+        mean_epe = self.flow_loss(flow_pred, flow_gt)
+
+        if self.use_gated_flow_loss:
+            # Gate weight from GT observability (targets the dark / unobservable regions)
+            gate_weight = torch.pow((1.0 - m_obs_gt).clamp(0.0, 1.0), self.gate_power)
+            gated_epe = self.flow_loss(flow_pred, flow_gt, weight=gate_weight)
+            # 90% gated focus on low-observability pixels + 10% global stability anchor
+            l_flow = 0.9 * gated_epe + 0.1 * mean_epe
+        else:
+            l_flow = mean_epe
+
+        # 3. Regularization on delta flow to prevent hallucinating motion bias in dark voids
+        if delta_flow is not None and self.lambda_reg > 0:
+            l_reg = torch.mean(delta_flow ** 2)
+        else:
+            l_reg = torch.tensor(0.0, device=flow_pred.device)
+
         l_total = (
             self.lambda_obs * l_obs
             + self.lambda_flow * l_flow
+            + self.lambda_reg * l_reg
         )
 
         return {
             "total": l_total,
-            "flow": l_flow,
+            "flow": mean_epe,
+            "loss_flow": l_flow,
             "observability": l_obs,
+            "reg": l_reg,
         }

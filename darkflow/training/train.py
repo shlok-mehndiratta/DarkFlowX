@@ -88,6 +88,7 @@ def forward_pass(
     obs_net: torch.nn.Module,
     flow_net: torch.nn.Module,
     batch: dict[str, torch.Tensor],
+    return_delta: bool = False,
 ):
     """
     Run the complete DarkFlow-X forward pipeline.
@@ -96,7 +97,7 @@ def forward_pass(
         Gradient + Localised Norm -> M_obs_pred
 
     Main:
-        F_sea + Gradient + Localised Norm + M_obs_pred -> F_pred
+        F_sea + Gradient + Localised Norm + M_obs_pred -> F_pred (and optionally delta_flow)
     """
 
     obs_input = torch.cat(
@@ -108,6 +109,15 @@ def forward_pass(
     )
 
     m_obs_pred = obs_net(obs_input)
+
+    if return_delta:
+        f_pred, delta_flow = flow_net.forward_with_delta(
+            f_sea=batch["f_sea"],
+            gradient=batch["gradient"],
+            localised_norm=batch["localised_norm"],
+            m_obs_pred=m_obs_pred,
+        )
+        return m_obs_pred, f_pred, delta_flow
 
     f_pred = flow_net(
         f_sea=batch["f_sea"],
@@ -135,6 +145,7 @@ def train_one_epoch(
     total_sum = 0.0
     flow_sum = 0.0
     obs_sum = 0.0
+    reg_sum = 0.0
     num_batches = 0
 
     for batch in loader:
@@ -142,10 +153,11 @@ def train_one_epoch(
 
         optimizer.zero_grad(set_to_none=True)
 
-        m_obs_pred, f_pred = forward_pass(
+        m_obs_pred, f_pred, delta_flow = forward_pass(
             obs_net,
             flow_net,
             batch,
+            return_delta=True,
         )
 
         losses = criterion(
@@ -153,6 +165,7 @@ def train_one_epoch(
             flow_gt=batch["flow_gt"],
             m_obs_pred=m_obs_pred,
             m_obs_gt=batch["m_obs_gt"],
+            delta_flow=delta_flow,
         )
 
         losses["total"].backward()
@@ -161,6 +174,7 @@ def train_one_epoch(
         total_sum += losses["total"].detach().item()
         flow_sum += losses["flow"].detach().item()
         obs_sum += losses["observability"].detach().item()
+        reg_sum += losses["reg"].detach().item()
 
         num_batches += 1
 
@@ -173,6 +187,7 @@ def train_one_epoch(
         "total": total_sum / num_batches,
         "flow": flow_sum / num_batches,
         "observability": obs_sum / num_batches,
+        "reg": reg_sum / num_batches,
     }
 
 
@@ -192,16 +207,18 @@ def validate(
     total_sum = 0.0
     flow_sum = 0.0
     obs_sum = 0.0
+    reg_sum = 0.0
     base_flow_sum = 0.0
     num_batches = 0
 
     for batch in loader:
         batch = move_batch_to_device(batch, device)
 
-        m_obs_pred, f_pred = forward_pass(
+        m_obs_pred, f_pred, delta_flow = forward_pass(
             obs_net,
             flow_net,
             batch,
+            return_delta=True,
         )
 
         losses = criterion(
@@ -209,6 +226,7 @@ def validate(
             flow_gt=batch["flow_gt"],
             m_obs_pred=m_obs_pred,
             m_obs_gt=batch["m_obs_gt"],
+            delta_flow=delta_flow,
         )
 
         base_epe = torch.linalg.vector_norm(
@@ -219,6 +237,7 @@ def validate(
         total_sum += losses["total"].item()
         flow_sum += losses["flow"].item()
         obs_sum += losses["observability"].item()
+        reg_sum += losses["reg"].item()
         base_flow_sum += base_epe
 
         num_batches += 1
@@ -232,6 +251,7 @@ def validate(
         "total": total_sum / num_batches,
         "flow": flow_sum / num_batches,
         "observability": obs_sum / num_batches,
+        "reg": reg_sum / num_batches,
         "base_flow": base_flow_sum / num_batches,
     }
 
@@ -337,6 +357,13 @@ def main():
         help="Learning rate (overrides config).",
     )
 
+    parser.add_argument(
+        "--lambda-reg",
+        type=float,
+        default=None,
+        help="Regularization weight on delta flow (overrides config).",
+    )
+
     args = parser.parse_args()
 
     # ---------------------------------------------------------
@@ -372,6 +399,12 @@ def main():
         else float(training_cfg["learning_rate"])
     )
 
+    lambda_reg = (
+        args.lambda_reg
+        if args.lambda_reg is not None
+        else float(training_cfg.get("lambda_reg", 1e-4))
+    )
+
     pin_memory = (device.type == "cuda")
 
     print("=" * 60)
@@ -385,6 +418,7 @@ def main():
     print(f"Learning rate : {learning_rate}")
     print(f"Lambda obs    : {training_cfg['lambda_obs']}")
     print(f"Lambda flow   : {training_cfg['lambda_flow']}")
+    print(f"Lambda reg    : {lambda_reg}")
     print(f"Severities    : {args.severity if args.severity else config['dataset']['severities']}")
     print("=" * 60)
 
@@ -436,6 +470,7 @@ def main():
     criterion = JointLoss(
         lambda_obs=training_cfg["lambda_obs"],
         lambda_flow=training_cfg["lambda_flow"],
+        lambda_reg=lambda_reg,
         obs_loss_type=training_cfg.get("obs_loss_type", "mse"),
     )
 
@@ -575,12 +610,17 @@ def main():
         )
         print(
             f"  Train Flow  : "
-            f"{train_metrics['flow']:.6f}"
+            f"{train_metrics['flow']:.6f} px"
         )
         print(
             f"  Train Obs   : "
             f"{train_metrics['observability']:.6f}"
         )
+        if train_metrics.get("reg", 0.0) > 0:
+            print(
+                f"  Train Reg   : "
+                f"{train_metrics['reg']:.6f}"
+            )
         print(
             f"  Val Total   : "
             f"{val_metrics['total']:.6f}"
@@ -595,6 +635,11 @@ def main():
             f"  Val Obs     : "
             f"{val_metrics['observability']:.6f}"
         )
+        if val_metrics.get("reg", 0.0) > 0:
+            print(
+                f"  Val Reg     : "
+                f"{val_metrics['reg']:.6f}"
+            )
         print(
             f"  Time        : {elapsed:.1f}s"
         )

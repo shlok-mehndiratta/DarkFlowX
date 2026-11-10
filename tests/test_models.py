@@ -110,6 +110,87 @@ class TestModelArchitecture(unittest.TestCase):
         self.assertTrue(has_flow_grad, "FlowRefinementNet parameters received no gradients")
         self.assertTrue(has_obs_grad, "ObservabilityNet parameters received no gradients")
 
+    def test_m_obs_detached_gradient_isolation(self):
+        """
+        Verify the non-negotiable contract:
+        FlowRefinementNet strictly detaches m_obs_pred, preventing flow error
+        from backpropagating into ObservabilityNet parameters via the gate or input.
+        """
+        obs_net = ObservabilityNet(in_channels=2)
+        flow_net = FlowRefinementNet(in_channels=5, out_channels=2)
+
+        # Perturb head weights so delta_flow and flow loss are non-zero
+        with torch.no_grad():
+            flow_net.head[-1].weight.add_(torch.randn_like(flow_net.head[-1].weight))
+            flow_net.head[-1].bias.add_(torch.randn_like(flow_net.head[-1].bias))
+
+        obs_input = torch.cat([self.gradient, self.localised_norm], dim=1)
+        m_obs_pred = obs_net(obs_input)
+
+        f_pred = flow_net(
+            f_sea=self.f_sea,
+            gradient=self.gradient,
+            localised_norm=self.localised_norm,
+            m_obs_pred=m_obs_pred,
+        )
+
+        flow_loss = (f_pred - self.flow_gt).abs().sum()
+
+        # Compute gradients with respect to obs_net parameters
+        obs_grads = torch.autograd.grad(
+            flow_loss,
+            obs_net.parameters(),
+            allow_unused=True,
+        )
+
+        for grad in obs_grads:
+            self.assertIsNone(
+                grad,
+                "ObservabilityNet received gradients from FlowRefinementNet! "
+                "m_obs must be detached to prevent the cheating gate dynamic."
+            )
+
+    def test_cubic_power_law_gate_leakage_suppression(self):
+        """
+        Verify cubic power-law gate (1 - M)^3:
+        At M = 0.90, gate = (0.10)^3 = 0.001 (1000x suppression).
+        At M = 0.00, gate = 1.0.
+        At M = 1.00, gate = 0.0.
+        """
+        net = FlowRefinementNet(in_channels=5, out_channels=2, gate_power=3)
+        with torch.no_grad():
+            net.head[-1].weight.add_(torch.randn_like(net.head[-1].weight))
+            net.head[-1].bias.add_(torch.randn_like(net.head[-1].bias))
+
+        # Observable pixel: M = 0.90
+        m_obs_09 = torch.full((self.B, 1, self.H, self.W), 0.90)
+        f_pred, delta = net.forward_with_delta(self.f_sea, self.gradient, self.localised_norm, m_obs_09)
+        expected = self.f_sea + 0.001 * delta
+        self.assertTrue(torch.allclose(f_pred, expected, atol=1e-5))
+
+        # Pure darkness: M = 0.00
+        m_obs_00 = torch.zeros(self.B, 1, self.H, self.W)
+        f_pred_dark, delta_dark = net.forward_with_delta(self.f_sea, self.gradient, self.localised_norm, m_obs_00)
+        expected_dark = self.f_sea + 1.0 * delta_dark
+        self.assertTrue(torch.allclose(f_pred_dark, expected_dark, atol=1e-5))
+
+    def test_joint_loss_delta_regularization(self):
+        """Verify JointLoss computes and weights delta_flow L2 regularization."""
+        criterion = JointLoss(lambda_obs=10.0, lambda_flow=1.0, lambda_reg=1e-2)
+        delta_flow = torch.full((self.B, 2, self.H, self.W), 2.0)
+
+        losses = criterion(
+            flow_pred=self.f_sea,
+            flow_gt=self.flow_gt,
+            m_obs_pred=self.m_obs_gt,
+            m_obs_gt=self.m_obs_gt,
+            delta_flow=delta_flow,
+        )
+
+        expected_reg = 4.0  # mean(2^2) = 4.0
+        self.assertAlmostEqual(losses["reg"].item(), expected_reg, places=5)
+        self.assertIn("loss_flow", losses)
+
     def test_loss_variants(self):
         """Verify BCE and Smooth L1 loss options work as expected."""
         pred = torch.tensor([[[[0.2, 0.8], [0.5, 0.9]]]], requires_grad=True)

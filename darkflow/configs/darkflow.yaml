@@ -62,6 +62,7 @@ training:
 
   lambda_obs: 10.0
   lambda_flow: 1.0
+  lambda_reg: 0.0001
 
   device: "cuda"
 
