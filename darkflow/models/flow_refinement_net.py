@@ -4,53 +4,73 @@ import torch
 import torch.nn as nn
 
 
-class ConvBlock(nn.Module):
+class DilatedResidualBlock(nn.Module):
     """
-    Basic convolutional block:
-        Conv2d -> BatchNorm -> ReLU
+    Dilated residual block with two 3x3 convolutions:
+        Conv2d(dilation=d) -> BatchNorm -> ReLU -> Conv2d(dilation=d) -> BatchNorm -> (+residual) -> ReLU
+    Expands receptive field exponentially while preserving full spatial resolution.
     """
 
     def __init__(
         self,
-        in_channels: int,
-        out_channels: int,
-        kernel_size: int = 3,
+        channels: int,
+        dilation: int = 1,
     ):
         super().__init__()
 
-        padding = kernel_size // 2
+        self.dilation = dilation
 
-        self.block = nn.Sequential(
-            nn.Conv2d(
-                in_channels,
-                out_channels,
-                kernel_size=kernel_size,
-                padding=padding,
-                bias=False,
-            ),
-            nn.BatchNorm2d(out_channels),
-            nn.ReLU(inplace=True),
+        self.conv1 = nn.Conv2d(
+            channels,
+            channels,
+            kernel_size=3,
+            padding=dilation,
+            dilation=dilation,
+            bias=False,
         )
+        self.bn1 = nn.BatchNorm2d(channels)
+        self.act = nn.ReLU(inplace=True)
+
+        self.conv2 = nn.Conv2d(
+            channels,
+            channels,
+            kernel_size=3,
+            padding=dilation,
+            dilation=dilation,
+            bias=False,
+        )
+        self.bn2 = nn.BatchNorm2d(channels)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        return self.block(x)
+        residual = x
+        out = self.act(self.bn1(self.conv1(x)))
+        out = self.bn2(self.conv2(out))
+        return self.act(out + residual)
 
 
 class FlowRefinementNet(nn.Module):
     """
-    Main DarkFlow-X flow refinement network.
+    Observability-Gated Residual Flow Refinement Network (DarkFlow-X v2).
 
     Inputs:
-        F_sea          : [B, 2, H, W]
-        Gradient       : [B, 1, H, W]
-        Localised Norm : [B, 1, H, W]
-        M_obs_pred     : [B, 1, H, W]
-
-    Concatenated input:
-        [B, 5, H, W]
+        f_sea          : [B, 2, H, W]  Baseline optical flow from SEA-RAFT
+        gradient       : [B, 1, H, W]  Image gradient magnitude
+        localised_norm : [B, 1, H, W]  Localised feature norm
+        m_obs_pred     : [B, 1, H, W]  Predicted observability map in [0, 1]
 
     Output:
-        F_pred : [B, 2, H, W]
+        flow_pred      : [B, 2, H, W]  Corrected optical flow:
+                         F_pred = F_sea + (1 - M_obs) * delta_flow
+
+    Key Research Principles:
+        1. Gated Residual Refinement: Observable pixels (M_obs ~ 1) are strictly preserved
+           without degradation (gate ~ 0 => F_pred = F_sea).
+        2. Zero-Initialization: The final conv layer predicting delta_flow is initialized
+           to exactly ZERO, ensuring that at step 0, F_pred is mathematically identical
+           to the pretrained SEA-RAFT baseline (EPE = 5.71 px overall, 0.33 px on observable).
+        3. Expanded Receptive Field: Uses dilated residual blocks (d = 1, 2, 4, 8, 16)
+           spanning >125 pixels to allow motion diffusion from observable boundaries
+           into deep shadows and clipped glare regions.
     """
 
     def __init__(
@@ -58,6 +78,7 @@ class FlowRefinementNet(nn.Module):
         in_channels: int = 5,
         base_channels: int = 64,
         out_channels: int = 2,
+        gated: bool = True,
     ):
         super().__init__()
 
@@ -72,13 +93,29 @@ class FlowRefinementNet(nn.Module):
                 f"got {out_channels}"
             )
 
-        self.encoder = nn.Sequential(
-            ConvBlock(in_channels, base_channels),
-            ConvBlock(base_channels, base_channels),
-            ConvBlock(base_channels, base_channels * 2),
-            ConvBlock(base_channels * 2, base_channels * 2),
-            ConvBlock(base_channels * 2, base_channels),
+        self.gated = gated
+
+        self.in_proj = nn.Sequential(
+            nn.Conv2d(
+                in_channels,
+                base_channels,
+                kernel_size=3,
+                padding=1,
+                bias=False,
+            ),
+            nn.BatchNorm2d(base_channels),
+            nn.ReLU(inplace=True),
         )
+
+        # 5 Dilated Residual Blocks with dilations [1, 2, 4, 8, 16]:
+        # Expands receptive field from 13 px to >125 px without spatial downsampling.
+        self.blocks = nn.ModuleList([
+            DilatedResidualBlock(base_channels, dilation=1),
+            DilatedResidualBlock(base_channels, dilation=2),
+            DilatedResidualBlock(base_channels, dilation=4),
+            DilatedResidualBlock(base_channels, dilation=8),
+            DilatedResidualBlock(base_channels, dilation=16),
+        ])
 
         self.head = nn.Sequential(
             nn.Conv2d(
@@ -95,6 +132,10 @@ class FlowRefinementNet(nn.Module):
             ),
         )
 
+        # Non-negotiable zero-initialization of final residual layer
+        nn.init.zeros_(self.head[-1].weight)
+        nn.init.zeros_(self.head[-1].bias)
+
     def forward(
         self,
         f_sea: torch.Tensor,
@@ -106,22 +147,14 @@ class FlowRefinementNet(nn.Module):
         Predict corrected optical flow.
 
         Args:
-            f_sea:
-                [B, 2, H, W]
-
-            gradient:
-                [B, 1, H, W]
-
-            localised_norm:
-                [B, 1, H, W]
-
-            m_obs_pred:
-                [B, 1, H, W]
+            f_sea: [B, 2, H, W]
+            gradient: [B, 1, H, W]
+            localised_norm: [B, 1, H, W]
+            m_obs_pred: [B, 1, H, W]
 
         Returns:
             [B, 2, H, W]
         """
-
         tensors = {
             "F_sea": f_sea,
             "Gradient": gradient,
@@ -133,7 +166,6 @@ class FlowRefinementNet(nn.Module):
         spatial_size = None
 
         for name, tensor in tensors.items():
-
             if tensor.ndim != 4:
                 raise ValueError(
                     f"{name} must have shape [B,C,H,W], "
@@ -182,12 +214,43 @@ class FlowRefinementNet(nn.Module):
             dim=1,
         )
 
-        if x.shape[1] != 5:
-            raise RuntimeError(
-                f"Internal channel-count error: expected 5, got {x.shape[1]}"
-            )
+        feat = self.in_proj(x)
+        for block in self.blocks:
+            feat = block(feat)
 
-        features = self.encoder(x)
-        flow = self.head(features)
+        delta_flow = self.head(feat)
+
+        if self.gated:
+            # Observability gating:
+            # Where m_obs_pred ~ 1 (reliable evidence), gate = (1 - m_obs_pred) ~ 0
+            # Where m_obs_pred ~ 0 (unobservable darkness/glare), gate = (1 - m_obs_pred) ~ 1
+            gate = (1.0 - m_obs_pred).clamp(0.0, 1.0)
+            flow = f_sea + gate * delta_flow
+        else:
+            flow = f_sea + delta_flow
 
         return flow
+
+    def forward_with_delta(
+        self,
+        f_sea: torch.Tensor,
+        gradient: torch.Tensor,
+        localised_norm: torch.Tensor,
+        m_obs_pred: torch.Tensor,
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        """
+        Predict corrected optical flow and return both the refined flow and raw delta_flow.
+        """
+        x = torch.cat([f_sea, gradient, localised_norm, m_obs_pred], dim=1)
+        feat = self.in_proj(x)
+        for block in self.blocks:
+            feat = block(feat)
+        delta_flow = self.head(feat)
+
+        if self.gated:
+            gate = (1.0 - m_obs_pred).clamp(0.0, 1.0)
+            flow = f_sea + gate * delta_flow
+        else:
+            flow = f_sea + delta_flow
+
+        return flow, delta_flow

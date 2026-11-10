@@ -4,50 +4,68 @@ import torch
 import torch.nn as nn
 
 
-class ConvBlock(nn.Module):
+class DilatedResidualBlock(nn.Module):
     """
-    Basic convolutional block:
-        Conv2d -> BatchNorm -> ReLU
+    Dilated residual block for observability estimation:
+        Conv2d(dilation=d) -> BatchNorm -> ReLU -> Conv2d(dilation=d) -> BatchNorm -> (+residual) -> ReLU
     """
 
     def __init__(
         self,
-        in_channels: int,
-        out_channels: int,
-        kernel_size: int = 3,
+        channels: int,
+        dilation: int = 1,
     ):
         super().__init__()
 
-        padding = kernel_size // 2
+        self.dilation = dilation
 
-        self.block = nn.Sequential(
-            nn.Conv2d(
-                in_channels,
-                out_channels,
-                kernel_size=kernel_size,
-                padding=padding,
-                bias=False,
-            ),
-            nn.BatchNorm2d(out_channels),
-            nn.ReLU(inplace=True),
+        self.conv1 = nn.Conv2d(
+            channels,
+            channels,
+            kernel_size=3,
+            padding=dilation,
+            dilation=dilation,
+            bias=False,
         )
+        self.bn1 = nn.BatchNorm2d(channels)
+        self.act = nn.ReLU(inplace=True)
+
+        self.conv2 = nn.Conv2d(
+            channels,
+            channels,
+            kernel_size=3,
+            padding=dilation,
+            dilation=dilation,
+            bias=False,
+        )
+        self.bn2 = nn.BatchNorm2d(channels)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        return self.block(x)
+        residual = x
+        out = self.act(self.bn1(self.conv1(x)))
+        out = self.bn2(self.conv2(out))
+        return self.act(out + residual)
 
 
 class ObservabilityNet(nn.Module):
     """
-    Auxiliary CNN for predicting the observability map.
+    Auxiliary CNN for predicting the optical flow observability map (DarkFlow-X v2).
 
     Input:
-        [B, 2, H, W]
-        Channel 0: Gradient
+        [B, in_channels, H, W]
+        Channel 0: Gradient magnitude
         Channel 1: Localised Norm
 
     Output:
         [B, 1, H, W]
         M_obs_pred in [0, 1]
+
+    Key Improvements:
+        1. Dilated Residual Blocks: Expands receptive field across dilations [1, 2, 4, 8]
+           to allow context from surrounding observable features to inform flat shadow
+           and clipped glare regions.
+        2. Residual gradient flow: Avoids vanishing gradients during joint optimization.
+        3. Stable Sigmoid output: Strictly bounded in [0, 1].
     """
 
     def __init__(
@@ -57,16 +75,29 @@ class ObservabilityNet(nn.Module):
     ):
         super().__init__()
 
-        self.encoder = nn.Sequential(
-            ConvBlock(in_channels, base_channels),
-            ConvBlock(base_channels, base_channels),
-            ConvBlock(base_channels, base_channels * 2),
-            ConvBlock(base_channels * 2, base_channels * 2),
+        self.in_proj = nn.Sequential(
+            nn.Conv2d(
+                in_channels,
+                base_channels,
+                kernel_size=3,
+                padding=1,
+                bias=False,
+            ),
+            nn.BatchNorm2d(base_channels),
+            nn.ReLU(inplace=True),
         )
+
+        # Dilated residual blocks expanding receptive field to ~45 pixels
+        self.blocks = nn.ModuleList([
+            DilatedResidualBlock(base_channels, dilation=1),
+            DilatedResidualBlock(base_channels, dilation=2),
+            DilatedResidualBlock(base_channels, dilation=4),
+            DilatedResidualBlock(base_channels, dilation=8),
+        ])
 
         self.head = nn.Sequential(
             nn.Conv2d(
-                base_channels * 2,
+                base_channels,
                 base_channels,
                 kernel_size=3,
                 padding=1,
@@ -81,27 +112,22 @@ class ObservabilityNet(nn.Module):
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         """
-        Returns a probability-like observability map.
+        Returns a probability-like observability map in [0, 1].
 
         Args:
-            x: [B, 2, H, W]
+            x: [B, C, H, W]
 
         Returns:
             [B, 1, H, W] with values in [0, 1].
         """
-
         if x.ndim != 4:
             raise ValueError(
                 f"Expected 4D input [B,C,H,W], got {tuple(x.shape)}"
             )
 
-        if x.shape[1] != 2:
-            raise ValueError(
-                f"Expected 2 input channels "
-                f"(Gradient + Localised Norm), got {x.shape[1]}"
-            )
+        feat = self.in_proj(x)
+        for block in self.blocks:
+            feat = block(feat)
 
-        features = self.encoder(x)
-        logits = self.head(features)
-
+        logits = self.head(feat)
         return torch.sigmoid(logits)

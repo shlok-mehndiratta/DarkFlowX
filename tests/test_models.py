@@ -1,0 +1,140 @@
+from __future__ import annotations
+
+import unittest
+import torch
+
+from darkflow.models.flow_refinement_net import FlowRefinementNet
+from darkflow.models.observability_net import ObservabilityNet
+from darkflow.training.losses import JointLoss, FlowLoss, ObservabilityLoss
+
+
+class TestModelArchitecture(unittest.TestCase):
+    def setUp(self):
+        torch.manual_seed(42)
+        self.device = torch.device("cpu")
+        self.B, self.H, self.W = 2, 64, 64
+        self.f_sea = torch.randn(self.B, 2, self.H, self.W)
+        self.gradient = torch.rand(self.B, 1, self.H, self.W)
+        self.localised_norm = torch.rand(self.B, 1, self.H, self.W)
+        self.m_obs_gt = torch.rand(self.B, 1, self.H, self.W)
+        self.flow_gt = torch.randn(self.B, 2, self.H, self.W)
+
+    def test_flow_refinement_zero_init_guarantee(self):
+        """
+        Verify the non-negotiable contract:
+        At initialization (epoch 0, step 0), delta_flow is strictly ZERO,
+        so F_pred is mathematically identical to F_sea.
+        """
+        net = FlowRefinementNet(in_channels=5, out_channels=2)
+        m_obs_pred = torch.rand(self.B, 1, self.H, self.W)
+
+        f_pred, delta_flow = net.forward_with_delta(
+            f_sea=self.f_sea,
+            gradient=self.gradient,
+            localised_norm=self.localised_norm,
+            m_obs_pred=m_obs_pred,
+        )
+
+        # delta_flow must be strictly 0
+        self.assertTrue(torch.allclose(delta_flow, torch.zeros_like(delta_flow), atol=1e-7))
+        # f_pred must equal f_sea exactly
+        self.assertTrue(torch.allclose(f_pred, self.f_sea, atol=1e-7))
+
+    def test_flow_refinement_observability_gating(self):
+        """
+        Verify that for observable pixels (M_obs = 1.0),
+        gate = 0.0, so F_pred == F_sea regardless of delta_flow.
+        """
+        net = FlowRefinementNet(in_channels=5, out_channels=2)
+        # Perturb head weights to simulate a trained state with non-zero delta_flow
+        with torch.no_grad():
+            net.head[-1].weight.add_(torch.randn_like(net.head[-1].weight))
+            net.head[-1].bias.add_(torch.randn_like(net.head[-1].bias))
+
+        # Test Case 1: All pixels observable (M_obs = 1.0)
+        m_obs_ones = torch.ones(self.B, 1, self.H, self.W)
+        f_pred_obs = net(self.f_sea, self.gradient, self.localised_norm, m_obs_ones)
+        self.assertTrue(torch.allclose(f_pred_obs, self.f_sea, atol=1e-6))
+
+        # Test Case 2: All pixels unobservable (M_obs = 0.0)
+        m_obs_zeros = torch.zeros(self.B, 1, self.H, self.W)
+        f_pred_unobs, delta = net.forward_with_delta(self.f_sea, self.gradient, self.localised_norm, m_obs_zeros)
+        expected = self.f_sea + delta
+        self.assertTrue(torch.allclose(f_pred_unobs, expected, atol=1e-6))
+
+    def test_observability_net_bounds_and_shapes(self):
+        """Verify ObservabilityNet produces values strictly in [0, 1] with exact shape."""
+        obs_net = ObservabilityNet(in_channels=2)
+        obs_input = torch.cat([self.gradient, self.localised_norm], dim=1)
+
+        m_obs_pred = obs_net(obs_input)
+
+        self.assertEqual(m_obs_pred.shape, (self.B, 1, self.H, self.W))
+        self.assertTrue((m_obs_pred >= 0.0).all().item())
+        self.assertTrue((m_obs_pred <= 1.0).all().item())
+
+    def test_end_to_end_forward_backward(self):
+        """Verify end-to-end forward and backward differentiation passes cleanly."""
+        obs_net = ObservabilityNet(in_channels=2)
+        flow_net = FlowRefinementNet(in_channels=5, out_channels=2)
+        criterion = JointLoss(lambda_obs=10.0, lambda_flow=1.0)
+
+        obs_input = torch.cat([self.gradient, self.localised_norm], dim=1)
+        m_obs_pred = obs_net(obs_input)
+
+        f_pred = flow_net(
+            f_sea=self.f_sea,
+            gradient=self.gradient,
+            localised_norm=self.localised_norm,
+            m_obs_pred=m_obs_pred,
+        )
+
+        losses = criterion(
+            flow_pred=f_pred,
+            flow_gt=self.flow_gt,
+            m_obs_pred=m_obs_pred,
+            m_obs_gt=self.m_obs_gt,
+        )
+
+        self.assertIn("total", losses)
+        self.assertIn("flow", losses)
+        self.assertIn("observability", losses)
+
+        # Backward pass
+        losses["total"].backward()
+
+        # Check gradients exist on flow net and obs net
+        has_flow_grad = any(p.grad is not None and p.grad.abs().sum() > 0 for p in flow_net.parameters())
+        has_obs_grad = any(p.grad is not None and p.grad.abs().sum() > 0 for p in obs_net.parameters())
+
+        self.assertTrue(has_flow_grad, "FlowRefinementNet parameters received no gradients")
+        self.assertTrue(has_obs_grad, "ObservabilityNet parameters received no gradients")
+
+    def test_loss_variants(self):
+        """Verify BCE and Smooth L1 loss options work as expected."""
+        pred = torch.tensor([[[[0.2, 0.8], [0.5, 0.9]]]], requires_grad=True)
+        target = torch.tensor([[[[0.1, 0.9], [0.6, 0.8]]]])
+
+        bce_loss = ObservabilityLoss(loss_type="bce")
+        loss_val = bce_loss(pred, target)
+        self.assertGreater(loss_val.item(), 0.0)
+
+        smooth_loss = ObservabilityLoss(loss_type="smooth_l1")
+        loss_val_smooth = smooth_loss(pred, target)
+        self.assertGreater(loss_val_smooth.item(), 0.0)
+
+    def test_full_resolution_image_dimensions(self):
+        """Verify model handles full Darkness dataset resolution (436 x 1024)."""
+        H, W = 436, 1024
+        f_sea = torch.zeros(1, 2, H, W)
+        grad = torch.zeros(1, 1, H, W)
+        norm = torch.zeros(1, 1, H, W)
+        m_obs = torch.full((1, 1, H, W), 0.5)
+
+        flow_net = FlowRefinementNet(in_channels=5, out_channels=2)
+        out = flow_net(f_sea, grad, norm, m_obs)
+        self.assertEqual(out.shape, (1, 2, H, W))
+
+
+if __name__ == "__main__":
+    unittest.main()

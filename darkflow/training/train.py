@@ -192,6 +192,7 @@ def validate(
     total_sum = 0.0
     flow_sum = 0.0
     obs_sum = 0.0
+    base_flow_sum = 0.0
     num_batches = 0
 
     for batch in loader:
@@ -210,9 +211,15 @@ def validate(
             m_obs_gt=batch["m_obs_gt"],
         )
 
+        base_epe = torch.linalg.vector_norm(
+            batch["f_sea"] - batch["flow_gt"],
+            dim=1,
+        ).mean().item()
+
         total_sum += losses["total"].item()
         flow_sum += losses["flow"].item()
         obs_sum += losses["observability"].item()
+        base_flow_sum += base_epe
 
         num_batches += 1
 
@@ -225,6 +232,7 @@ def validate(
         "total": total_sum / num_batches,
         "flow": flow_sum / num_batches,
         "observability": obs_sum / num_batches,
+        "base_flow": base_flow_sum / num_batches,
     }
 
 
@@ -315,6 +323,20 @@ def main():
         help="Optional checkpoint to resume from.",
     )
 
+    parser.add_argument(
+        "--epochs",
+        type=int,
+        default=None,
+        help="Number of epochs to train (overrides config).",
+    )
+
+    parser.add_argument(
+        "--lr",
+        type=float,
+        default=None,
+        help="Learning rate (overrides config).",
+    )
+
     args = parser.parse_args()
 
     # ---------------------------------------------------------
@@ -338,17 +360,29 @@ def main():
         else int(training_cfg["num_workers"])
     )
 
+    epochs = (
+        args.epochs
+        if args.epochs is not None
+        else int(training_cfg["epochs"])
+    )
+
+    learning_rate = (
+        args.lr
+        if args.lr is not None
+        else float(training_cfg["learning_rate"])
+    )
+
     pin_memory = (device.type == "cuda")
 
     print("=" * 60)
     print("DarkFlow-X Training")
     print("=" * 60)
     print(f"Device        : {device}")
-    print(f"Epochs        : {training_cfg['epochs']}")
+    print(f"Epochs        : {epochs}")
     print(f"Batch size    : {batch_size}")
     print(f"Num workers   : {num_workers}")
     print(f"Pin memory    : {pin_memory}")
-    print(f"Learning rate : {training_cfg['learning_rate']}")
+    print(f"Learning rate : {learning_rate}")
     print(f"Lambda obs    : {training_cfg['lambda_obs']}")
     print(f"Lambda flow   : {training_cfg['lambda_flow']}")
     print(f"Severities    : {args.severity if args.severity else config['dataset']['severities']}")
@@ -402,6 +436,7 @@ def main():
     criterion = JointLoss(
         lambda_obs=training_cfg["lambda_obs"],
         lambda_flow=training_cfg["lambda_flow"],
+        obs_loss_type=training_cfg.get("obs_loss_type", "mse"),
     )
 
     # ---------------------------------------------------------
@@ -415,7 +450,7 @@ def main():
 
     optimizer = torch.optim.AdamW(
         parameters,
-        lr=training_cfg["learning_rate"],
+        lr=learning_rate,
         weight_decay=training_cfg["weight_decay"],
     )
 
@@ -495,7 +530,7 @@ def main():
 
     for epoch in range(
         start_epoch,
-        training_cfg["epochs"] + 1,
+        epochs + 1,
     ):
         start_time = time.time()
 
@@ -532,7 +567,7 @@ def main():
 
         print()
         print(
-            f"Epoch {epoch}/{training_cfg['epochs']}"
+            f"Epoch {epoch}/{epochs}"
         )
         print(
             f"  Train Total : "
@@ -550,9 +585,11 @@ def main():
             f"  Val Total   : "
             f"{val_metrics['total']:.6f}"
         )
+        delta_flow = val_metrics['flow'] - val_metrics.get('base_flow', val_metrics['flow'])
         print(
             f"  Val Flow    : "
-            f"{val_metrics['flow']:.6f}"
+            f"{val_metrics['flow']:.6f} px "
+            f"(Base SEA-RAFT: {val_metrics.get('base_flow', float('nan')):.4f} px | Δ: {delta_flow:+.4f} px)"
         )
         print(
             f"  Val Obs     : "
@@ -566,7 +603,7 @@ def main():
 
         if (
             epoch % save_every == 0
-            or epoch == training_cfg["epochs"]
+            or epoch == epochs
         ):
             checkpoint_path = (
                 checkpoint_dir
