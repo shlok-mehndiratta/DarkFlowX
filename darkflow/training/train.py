@@ -53,6 +53,7 @@ def create_dataloader(
     batch_size: int,
     num_workers: int,
     shuffle: bool,
+    pin_memory: bool = False,
 ) -> DataLoader:
     """Create a DataLoader."""
 
@@ -61,7 +62,7 @@ def create_dataloader(
         batch_size=batch_size,
         shuffle=shuffle,
         num_workers=num_workers,
-        pin_memory=False,
+        pin_memory=pin_memory,
         drop_last=False,
     )
 
@@ -295,6 +296,20 @@ def main():
     )
 
     parser.add_argument(
+        "--batch-size",
+        type=int,
+        default=None,
+        help="Batch size (overrides config).",
+    )
+
+    parser.add_argument(
+        "--num-workers",
+        type=int,
+        default=None,
+        help="Number of dataloader workers (overrides config).",
+    )
+
+    parser.add_argument(
         "--resume",
         default=None,
         help="Optional checkpoint to resume from.",
@@ -311,12 +326,28 @@ def main():
 
     device = choose_device(config, requested_device=args.device)
 
+    batch_size = (
+        args.batch_size
+        if args.batch_size is not None
+        else int(training_cfg["batch_size"])
+    )
+
+    num_workers = (
+        args.num_workers
+        if args.num_workers is not None
+        else int(training_cfg["num_workers"])
+    )
+
+    pin_memory = (device.type == "cuda")
+
     print("=" * 60)
     print("DarkFlow-X Training")
     print("=" * 60)
     print(f"Device        : {device}")
     print(f"Epochs        : {training_cfg['epochs']}")
-    print(f"Batch size    : {training_cfg['batch_size']}")
+    print(f"Batch size    : {batch_size}")
+    print(f"Num workers   : {num_workers}")
+    print(f"Pin memory    : {pin_memory}")
     print(f"Learning rate : {training_cfg['learning_rate']}")
     print(f"Lambda obs    : {training_cfg['lambda_obs']}")
     print(f"Lambda flow   : {training_cfg['lambda_flow']}")
@@ -344,16 +375,18 @@ def main():
 
     train_loader = create_dataloader(
         train_dataset,
-        batch_size=training_cfg["batch_size"],
-        num_workers=training_cfg["num_workers"],
+        batch_size=batch_size,
+        num_workers=num_workers,
         shuffle=True,
+        pin_memory=pin_memory,
     )
 
     val_loader = create_dataloader(
         val_dataset,
-        batch_size=training_cfg["batch_size"],
-        num_workers=training_cfg["num_workers"],
+        batch_size=batch_size,
+        num_workers=num_workers,
         shuffle=False,
+        pin_memory=pin_memory,
     )
 
     # ---------------------------------------------------------
