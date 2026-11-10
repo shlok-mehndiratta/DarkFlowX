@@ -31,6 +31,12 @@ def resolve_project_path(path_str: str) -> Path:
     if path.is_absolute():
         return path
 
+    if (PROJECT_ROOT / path).exists():
+        return PROJECT_ROOT / path
+
+    if (PROJECT_ROOT.parent / path).exists():
+        return PROJECT_ROOT.parent / path
+
     return PROJECT_ROOT / path
 
 
