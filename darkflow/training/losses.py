@@ -12,17 +12,15 @@ class FlowLoss(nn.Module):
     Inputs:
         pred: [B, 2, H, W]
         target: [B, 2, H, W]
-        weight: Optional [B, 1, H, W] or [B, H, W] spatial weighting mask
 
     Returns:
-        Scalar mean or weighted EPE.
+        Scalar mean EPE.
     """
 
     def forward(
         self,
         pred: torch.Tensor,
         target: torch.Tensor,
-        weight: torch.Tensor | None = None,
     ) -> torch.Tensor:
         if pred.shape != target.shape:
             raise ValueError(
@@ -34,11 +32,6 @@ class FlowLoss(nn.Module):
             pred - target,
             dim=1,
         )
-
-        if weight is not None:
-            if weight.ndim == 4 and weight.shape[1] == 1:
-                weight = weight.squeeze(1)
-            return (error * weight).sum() / weight.sum().clamp(min=1e-6)
 
         return error.mean()
 
@@ -92,8 +85,7 @@ class JointLoss(nn.Module):
 
     Returns total loss and individual components in a dict:
         total: weighted combination for backprop
-        flow: unweighted mean EPE (for monitoring & metric tracking)
-        loss_flow: optimized flow loss (gated weighted EPE)
+        flow: unweighted mean physical EPE
         observability: M_obs prediction loss
         reg: L2 regularization on delta_flow (anti-drift in darkness)
     """
@@ -102,10 +94,8 @@ class JointLoss(nn.Module):
         self,
         lambda_obs: float = 10.0,
         lambda_flow: float = 1.0,
-        lambda_reg: float = 1e-4,
+        lambda_reg: float = 0.005,
         obs_loss_type: str = "mse",
-        use_gated_flow_loss: bool = True,
-        gate_power: int = 3,
     ):
         super().__init__()
 
@@ -132,8 +122,6 @@ class JointLoss(nn.Module):
         self.lambda_obs = float(lambda_obs)
         self.lambda_flow = float(lambda_flow)
         self.lambda_reg = float(lambda_reg)
-        self.use_gated_flow_loss = use_gated_flow_loss
-        self.gate_power = gate_power
 
         self.flow_loss = FlowLoss()
         self.observability_loss = ObservabilityLoss(loss_type=obs_loss_type)
@@ -164,17 +152,9 @@ class JointLoss(nn.Module):
             m_obs_gt,
         )
 
-        # 2. Flow loss (endpoint error)
-        mean_epe = self.flow_loss(flow_pred, flow_gt)
-
-        if self.use_gated_flow_loss:
-            # Gate weight from GT observability (targets the dark / unobservable regions)
-            gate_weight = torch.pow((1.0 - m_obs_gt).clamp(0.0, 1.0), self.gate_power)
-            gated_epe = self.flow_loss(flow_pred, flow_gt, weight=gate_weight)
-            # 90% gated focus on low-observability pixels + 10% global stability anchor
-            l_flow = 0.9 * gated_epe + 0.1 * mean_epe
-        else:
-            l_flow = mean_epe
+        # 2. Flow loss: standard unweighted mean EPE across all pixels
+        # Stable gradients, full image supervision, directly minimizes benchmark metric
+        l_flow = self.flow_loss(flow_pred, flow_gt)
 
         # 3. Regularization on delta flow to prevent hallucinating motion bias in dark voids
         if delta_flow is not None and self.lambda_reg > 0:
@@ -190,8 +170,7 @@ class JointLoss(nn.Module):
 
         return {
             "total": l_total,
-            "flow": mean_epe,
-            "loss_flow": l_flow,
+            "flow": l_flow,
             "observability": l_obs,
             "reg": l_reg,
         }

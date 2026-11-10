@@ -150,33 +150,45 @@ class TestModelArchitecture(unittest.TestCase):
                 "m_obs must be detached to prevent the cheating gate dynamic."
             )
 
-    def test_cubic_power_law_gate_leakage_suppression(self):
+    def test_threshold_gate_zero_leakage_guarantee(self):
         """
-        Verify cubic power-law gate (1 - M)^3:
-        At M = 0.90, gate = (0.10)^3 = 0.001 (1000x suppression).
-        At M = 0.00, gate = 1.0.
-        At M = 1.00, gate = 0.0.
+        Verify the mathematical zero-leakage guarantee:
+        For any pixel with M >= 0.5 (Observable region):
+            gate == 0.000000 -> F_pred is IDENTICALLY equal to F_sea.
+        For pitch darkness (M == 0.0):
+            gate == 1.000000 -> F_pred = F_sea + delta_flow.
+        For penumbra (M == 0.25):
+            gate == 0.250000.
         """
-        net = FlowRefinementNet(in_channels=5, out_channels=2, gate_power=3)
+        net = FlowRefinementNet(in_channels=5, out_channels=2, tau=0.5, gate_power=2)
         with torch.no_grad():
             net.head[-1].weight.add_(torch.randn_like(net.head[-1].weight))
             net.head[-1].bias.add_(torch.randn_like(net.head[-1].bias))
 
-        # Observable pixel: M = 0.90
-        m_obs_09 = torch.full((self.B, 1, self.H, self.W), 0.90)
-        f_pred, delta = net.forward_with_delta(self.f_sea, self.gradient, self.localised_norm, m_obs_09)
-        expected = self.f_sea + 0.001 * delta
-        self.assertTrue(torch.allclose(f_pred, expected, atol=1e-5))
+        # Test 1: Clean/Observable pixels (M >= 0.5) MUST have EXACT zero leakage
+        for m_val in [0.50, 0.60, 0.75, 0.90, 1.00]:
+            m_obs = torch.full((self.B, 1, self.H, self.W), m_val)
+            f_pred = net(self.f_sea, self.gradient, self.localised_norm, m_obs)
+            self.assertTrue(
+                torch.allclose(f_pred, self.f_sea, atol=1e-7),
+                f"Observable pixel with M={m_val} leaked residual flow! Gate was not zero."
+            )
 
-        # Pure darkness: M = 0.00
+        # Test 2: Pure darkness (M = 0.0) -> full residual flow
         m_obs_00 = torch.zeros(self.B, 1, self.H, self.W)
         f_pred_dark, delta_dark = net.forward_with_delta(self.f_sea, self.gradient, self.localised_norm, m_obs_00)
-        expected_dark = self.f_sea + 1.0 * delta_dark
-        self.assertTrue(torch.allclose(f_pred_dark, expected_dark, atol=1e-5))
+        expected_dark = self.f_sea + delta_dark
+        self.assertTrue(torch.allclose(f_pred_dark, expected_dark, atol=1e-6))
+
+        # Test 3: Semi-darkness (M = 0.25) -> gate = ((0.5 - 0.25)/0.5)^2 = 0.25
+        m_obs_25 = torch.full((self.B, 1, self.H, self.W), 0.25)
+        f_pred_25, delta_25 = net.forward_with_delta(self.f_sea, self.gradient, self.localised_norm, m_obs_25)
+        expected_25 = self.f_sea + 0.25 * delta_25
+        self.assertTrue(torch.allclose(f_pred_25, expected_25, atol=1e-6))
 
     def test_joint_loss_delta_regularization(self):
         """Verify JointLoss computes and weights delta_flow L2 regularization."""
-        criterion = JointLoss(lambda_obs=10.0, lambda_flow=1.0, lambda_reg=1e-2)
+        criterion = JointLoss(lambda_obs=10.0, lambda_flow=1.0, lambda_reg=0.01)
         delta_flow = torch.full((self.B, 2, self.H, self.W), 2.0)
 
         losses = criterion(
@@ -189,7 +201,7 @@ class TestModelArchitecture(unittest.TestCase):
 
         expected_reg = 4.0  # mean(2^2) = 4.0
         self.assertAlmostEqual(losses["reg"].item(), expected_reg, places=5)
-        self.assertIn("loss_flow", losses)
+        self.assertIn("flow", losses)
 
     def test_loss_variants(self):
         """Verify BCE and Smooth L1 loss options work as expected."""
