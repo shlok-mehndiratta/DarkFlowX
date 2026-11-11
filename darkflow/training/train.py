@@ -364,6 +364,19 @@ def main():
         help="Regularization weight on delta flow (overrides config).",
     )
 
+    parser.add_argument(
+        "--keep-last-n",
+        type=int,
+        default=None,
+        help="Keep only the N most recent epoch checkpoints (prunes older ones to save disk space).",
+    )
+
+    parser.add_argument(
+        "--save-latest-only",
+        action="store_true",
+        help="Keep only darkflow_latest.pt and darkflow_best.pt to minimize storage footprint.",
+    )
+
     args = parser.parse_args()
 
     # ---------------------------------------------------------
@@ -553,11 +566,15 @@ def main():
 
     history_path = log_dir / "history.json"
 
-    history = []
-
     if history_path.exists():
         with open(history_path, "r") as f:
             history = json.load(f)
+
+    best_val_flow = float("inf")
+    if history:
+        for entry in history:
+            if "val" in entry and "flow" in entry["val"]:
+                best_val_flow = min(best_val_flow, entry["val"]["flow"])
 
     # ---------------------------------------------------------
     # Training
@@ -644,16 +661,43 @@ def main():
             f"  Time        : {elapsed:.1f}s"
         )
 
+        # ---------------------------------------------------------
+        # Best model checkpoint
+        # ---------------------------------------------------------
+        if val_metrics["flow"] < best_val_flow:
+            best_val_flow = val_metrics["flow"]
+            best_path = checkpoint_dir / "darkflow_best.pt"
+            save_checkpoint(
+                path=best_path,
+                epoch=epoch,
+                obs_net=obs_net,
+                flow_net=flow_net,
+                optimizer=optimizer,
+                train_metrics=train_metrics,
+                val_metrics=val_metrics,
+                config=config,
+            )
+            print(
+                f"  * Best Model: "
+                f"{best_path} (Val Flow: {best_val_flow:.4f} px)"
+            )
+
+        # ---------------------------------------------------------
+        # Periodic checkpoint
+        # ---------------------------------------------------------
         save_every = training_cfg["save_every"]
 
         if (
             epoch % save_every == 0
             or epoch == epochs
         ):
-            checkpoint_path = (
-                checkpoint_dir
-                / f"darkflow_epoch_{epoch:03d}.pt"
-            )
+            if args.save_latest_only:
+                checkpoint_path = checkpoint_dir / "darkflow_latest.pt"
+            else:
+                checkpoint_path = (
+                    checkpoint_dir
+                    / f"darkflow_epoch_{epoch:03d}.pt"
+                )
 
             save_checkpoint(
                 path=checkpoint_path,
@@ -670,6 +714,18 @@ def main():
                 f"  Checkpoint  : "
                 f"{checkpoint_path}"
             )
+
+            # Prune older epoch checkpoints if keep_last_n is specified
+            if args.keep_last_n is not None and args.keep_last_n > 0 and not args.save_latest_only:
+                existing = sorted(checkpoint_dir.glob("darkflow_epoch_*.pt"))
+                if len(existing) > args.keep_last_n:
+                    to_remove = existing[:-args.keep_last_n]
+                    for old_ckpt in to_remove:
+                        try:
+                            old_ckpt.unlink()
+                            print(f"  Pruned old  : {old_ckpt.name}")
+                        except OSError:
+                            pass
 
     print()
     print("Training complete.")
