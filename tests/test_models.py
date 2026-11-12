@@ -158,9 +158,9 @@ class TestModelArchitecture(unittest.TestCase):
         For pitch darkness (M == 0.0):
             gate == 1.000000 -> F_pred = F_sea + delta_flow.
         For penumbra (M == 0.25):
-            gate == 0.250000.
+            gate == 0.250000 with quadratic gate.
         """
-        net = FlowRefinementNet(in_channels=5, out_channels=2, tau=0.5, gate_power=2)
+        net = FlowRefinementNet(in_channels=5, out_channels=2, tau=0.5, gate_power=2.0)
         with torch.no_grad():
             net.head[-1].weight.add_(torch.randn_like(net.head[-1].weight))
             net.head[-1].bias.add_(torch.randn_like(net.head[-1].bias))
@@ -185,6 +185,42 @@ class TestModelArchitecture(unittest.TestCase):
         f_pred_25, delta_25 = net.forward_with_delta(self.f_sea, self.gradient, self.localised_norm, m_obs_25)
         expected_25 = self.f_sea + 0.25 * delta_25
         self.assertTrue(torch.allclose(f_pred_25, expected_25, atol=1e-6))
+
+    def test_linear_ramp_gate_and_dual_anchor_loss(self):
+        """
+        Verify default linear ramp gate (gate_power=1.0) and dual-anchor flow loss:
+        - M >= 0.5: gate == 0.000000 (zero leakage preserved)
+        - M == 0.25: gate == 0.500000 (linear scaling unlocks corrective power)
+        - M == 0.0: gate == 1.000000
+        - Dual-anchor loss properly computes global anchor and focused low-obs EPE.
+        """
+        net = FlowRefinementNet(in_channels=5, out_channels=2, tau=0.5, gate_power=1.0)
+        with torch.no_grad():
+            net.head[-1].weight.add_(torch.randn_like(net.head[-1].weight))
+            net.head[-1].bias.add_(torch.randn_like(net.head[-1].bias))
+
+        # Linear gate at M = 0.25 gives (0.5 - 0.25)/0.5 = 0.50
+        m_obs_25 = torch.full((self.B, 1, self.H, self.W), 0.25)
+        f_pred_25, delta_25 = net.forward_with_delta(self.f_sea, self.gradient, self.localised_norm, m_obs_25)
+        expected_25 = self.f_sea + 0.50 * delta_25
+        self.assertTrue(torch.allclose(f_pred_25, expected_25, atol=1e-6))
+
+        # Zero leakage strictly holds for M >= 0.5 with linear ramp
+        m_obs_obs = torch.full((self.B, 1, self.H, self.W), 0.8)
+        f_pred_obs = net(self.f_sea, self.gradient, self.localised_norm, m_obs_obs)
+        self.assertTrue(torch.allclose(f_pred_obs, self.f_sea, atol=1e-7))
+
+        # Dual-anchor JointLoss verification
+        criterion = JointLoss(lambda_obs=10.0, lambda_flow=1.0, alpha_focus=0.5)
+        losses = criterion(
+            flow_pred=f_pred_25,
+            flow_gt=self.flow_gt,
+            m_obs_pred=m_obs_25,
+            m_obs_gt=self.m_obs_gt,
+            delta_flow=delta_25,
+        )
+        self.assertIn("flow_focus", losses)
+        self.assertGreater(losses["flow_focus"].item(), 0.0)
 
     def test_joint_loss_delta_regularization(self):
         """Verify JointLoss computes and weights delta_flow L2 regularization."""

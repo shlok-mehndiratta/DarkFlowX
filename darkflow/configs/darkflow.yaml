@@ -62,7 +62,10 @@ training:
 
   lambda_obs: 10.0
   lambda_flow: 1.0
-  lambda_reg: 0.005
+  lambda_reg: 0.001
+  alpha_focus: 0.5
+  gate_power: 1.0
+  lr_scheduler: "cosine"
 
   device: "cuda"
 

@@ -256,7 +256,7 @@ def validate(
     }
 
 
-def build_models(device: torch.device):
+def build_models(device: torch.device, gate_power: float = 1.0):
     """Build the two DarkFlow-X networks."""
 
     obs_net = ObservabilityNet(
@@ -266,6 +266,7 @@ def build_models(device: torch.device):
     flow_net = FlowRefinementNet(
         in_channels=5,
         out_channels=2,
+        gate_power=gate_power,
     ).to(device)
 
     return obs_net, flow_net
@@ -377,6 +378,28 @@ def main():
         help="Keep only darkflow_latest.pt and darkflow_best.pt to minimize storage footprint.",
     )
 
+    parser.add_argument(
+        "--alpha-focus",
+        type=float,
+        default=None,
+        help="Weight for focused low-observability flow loss (overrides config, default 0.5).",
+    )
+
+    parser.add_argument(
+        "--gate-power",
+        type=float,
+        default=None,
+        help="Exponent for threshold gate (overrides config, default 1.0=linear).",
+    )
+
+    parser.add_argument(
+        "--lr-scheduler",
+        type=str,
+        default=None,
+        choices=["cosine", "none"],
+        help="Learning rate scheduler ('cosine' or 'none', overrides config).",
+    )
+
     args = parser.parse_args()
 
     # ---------------------------------------------------------
@@ -415,7 +438,25 @@ def main():
     lambda_reg = (
         args.lambda_reg
         if args.lambda_reg is not None
-        else float(training_cfg.get("lambda_reg", 1e-4))
+        else float(training_cfg.get("lambda_reg", 0.001))
+    )
+
+    alpha_focus = (
+        args.alpha_focus
+        if args.alpha_focus is not None
+        else float(training_cfg.get("alpha_focus", 0.5))
+    )
+
+    gate_power = (
+        args.gate_power
+        if args.gate_power is not None
+        else float(training_cfg.get("gate_power", 1.0))
+    )
+
+    lr_scheduler_type = (
+        args.lr_scheduler
+        if args.lr_scheduler is not None
+        else str(training_cfg.get("lr_scheduler", "cosine")).lower()
     )
 
     pin_memory = (device.type == "cuda")
@@ -429,8 +470,11 @@ def main():
     print(f"Num workers   : {num_workers}")
     print(f"Pin memory    : {pin_memory}")
     print(f"Learning rate : {learning_rate}")
+    print(f"LR scheduler  : {lr_scheduler_type}")
     print(f"Lambda obs    : {training_cfg['lambda_obs']}")
     print(f"Lambda flow   : {training_cfg['lambda_flow']}")
+    print(f"Alpha focus   : {alpha_focus}")
+    print(f"Gate power    : {gate_power}")
     print(f"Lambda reg    : {lambda_reg}")
     print(f"Severities    : {args.severity if args.severity else config['dataset']['severities']}")
     print("=" * 60)
@@ -474,7 +518,7 @@ def main():
     # Models
     # ---------------------------------------------------------
 
-    obs_net, flow_net = build_models(device)
+    obs_net, flow_net = build_models(device, gate_power=gate_power)
 
     # ---------------------------------------------------------
     # Loss
@@ -484,11 +528,13 @@ def main():
         lambda_obs=training_cfg["lambda_obs"],
         lambda_flow=training_cfg["lambda_flow"],
         lambda_reg=lambda_reg,
+        alpha_focus=alpha_focus,
+        tau=float(training_cfg.get("tau", 0.5)),
         obs_loss_type=training_cfg.get("obs_loss_type", "mse"),
     )
 
     # ---------------------------------------------------------
-    # Optimizer
+    # Optimizer & Scheduler
     # ---------------------------------------------------------
 
     parameters = (
@@ -501,6 +547,14 @@ def main():
         lr=learning_rate,
         weight_decay=training_cfg["weight_decay"],
     )
+
+    scheduler = None
+    if lr_scheduler_type == "cosine":
+        scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
+            optimizer,
+            T_max=epochs,
+            eta_min=1e-6,
+        )
 
     # ---------------------------------------------------------
     # Resume
@@ -536,6 +590,10 @@ def main():
         start_epoch = (
             int(checkpoint["epoch"]) + 1
         )
+
+        if scheduler is not None and start_epoch > 1:
+            for _ in range(start_epoch - 1):
+                scheduler.step()
 
         print(
             f"Resumed from epoch "
@@ -605,8 +663,15 @@ def main():
 
         elapsed = time.time() - start_time
 
+        if scheduler is not None:
+            scheduler.step()
+            current_lr = scheduler.get_last_lr()[0]
+        else:
+            current_lr = learning_rate
+
         record = {
             "epoch": epoch,
+            "lr": current_lr,
             "train": train_metrics,
             "val": val_metrics,
             "time_seconds": elapsed,
@@ -619,7 +684,7 @@ def main():
 
         print()
         print(
-            f"Epoch {epoch}/{epochs}"
+            f"Epoch {epoch}/{epochs} (LR: {current_lr:.6f})"
         )
         print(
             f"  Train Total : "

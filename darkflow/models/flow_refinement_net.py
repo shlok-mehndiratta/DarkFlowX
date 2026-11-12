@@ -80,7 +80,7 @@ class FlowRefinementNet(nn.Module):
         out_channels: int = 2,
         gated: bool = True,
         tau: float = 0.5,
-        gate_power: int = 2,
+        gate_power: float = 1.0,
     ):
         super().__init__()
 
@@ -97,7 +97,7 @@ class FlowRefinementNet(nn.Module):
 
         self.gated = gated
         self.tau = float(tau)
-        self.gate_power = int(gate_power)
+        self.gate_power = float(gate_power)
 
         self.in_proj = nn.Sequential(
             nn.Conv2d(
@@ -167,6 +167,20 @@ class FlowRefinementNet(nn.Module):
         )
         return flow
 
+    def compute_gate(self, m_obs: torch.Tensor) -> torch.Tensor:
+        """
+        Low-Observability Threshold Gate:
+        Low observability is formally defined as M < tau (tau = 0.5).
+        For M >= tau (observable pixels): gate is strictly ZERO (0.000000).
+          -> Mathematically guarantees ZERO leakage into observable pixels!
+          -> Strictly preserves pristine SEA-RAFT baseline accuracy (0.33 px EPE).
+        For M < tau (unobservable darkness/glare): gate smoothly scales from 0 to 1 at M = 0.
+        """
+        clamped_diff = (self.tau - m_obs).clamp(min=0.0) / self.tau
+        if self.gate_power == 1.0:
+            return clamped_diff
+        return torch.pow(clamped_diff, self.gate_power)
+
     def forward_with_delta(
         self,
         f_sea: torch.Tensor,
@@ -176,16 +190,6 @@ class FlowRefinementNet(nn.Module):
     ) -> tuple[torch.Tensor, torch.Tensor]:
         """
         Predict corrected optical flow and return both the refined flow and raw delta_flow.
-
-        Args:
-            f_sea: [B, 2, H, W]
-            gradient: [B, 1, H, W]
-            localised_norm: [B, 1, H, W]
-            m_obs_pred: [B, 1, H, W]
-
-        Returns:
-            flow: [B, 2, H, W]
-            delta_flow: [B, 2, H, W]
         """
         tensors = {
             "F_sea": f_sea,
@@ -256,14 +260,7 @@ class FlowRefinementNet(nn.Module):
         delta_flow = self.head(feat)
 
         if self.gated:
-            # Low-Observability Threshold Gate:
-            # Low observability is formally defined as M < tau (tau = 0.5).
-            # For M >= tau (observable pixels): gate is strictly ZERO (0.000000).
-            #   -> Mathematically guarantees ZERO leakage into observable pixels!
-            #   -> Strictly preserves pristine SEA-RAFT baseline accuracy (0.33 px EPE).
-            # For M < tau (unobservable darkness/glare): gate smoothly scales from 0 to 1 at M = 0.
-            clamped_diff = (self.tau - m_obs_detached).clamp(min=0.0) / self.tau
-            gate = torch.pow(clamped_diff, self.gate_power)
+            gate = self.compute_gate(m_obs_detached)
             flow = f_sea + gate * delta_flow
         else:
             flow = f_sea + delta_flow

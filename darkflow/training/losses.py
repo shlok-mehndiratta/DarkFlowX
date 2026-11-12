@@ -94,7 +94,9 @@ class JointLoss(nn.Module):
         self,
         lambda_obs: float = 10.0,
         lambda_flow: float = 1.0,
-        lambda_reg: float = 0.005,
+        lambda_reg: float = 0.001,
+        alpha_focus: float = 0.5,
+        tau: float = 0.5,
         obs_loss_type: str = "mse",
     ):
         super().__init__()
@@ -114,6 +116,11 @@ class JointLoss(nn.Module):
                 f"lambda_reg must be >= 0, got {lambda_reg}"
             )
 
+        if alpha_focus < 0:
+            raise ValueError(
+                f"alpha_focus must be >= 0, got {alpha_focus}"
+            )
+
         if lambda_obs == 0 and lambda_flow == 0:
             raise ValueError(
                 "At least one of lambda_obs or lambda_flow must be non-zero."
@@ -122,6 +129,8 @@ class JointLoss(nn.Module):
         self.lambda_obs = float(lambda_obs)
         self.lambda_flow = float(lambda_flow)
         self.lambda_reg = float(lambda_reg)
+        self.alpha_focus = float(alpha_focus)
+        self.tau = float(tau)
 
         self.flow_loss = FlowLoss()
         self.observability_loss = ObservabilityLoss(loss_type=obs_loss_type)
@@ -152,9 +161,29 @@ class JointLoss(nn.Module):
             m_obs_gt,
         )
 
-        # 2. Flow loss: standard unweighted mean EPE across all pixels
-        # Stable gradients, full image supervision, directly minimizes benchmark metric
-        l_flow = self.flow_loss(flow_pred, flow_gt)
+        # 2. Flow loss: Dual-anchor formulation
+        # A. Global stability anchor: unweighted mean physical EPE across all pixels
+        pixel_epe = torch.linalg.vector_norm(
+            flow_pred - flow_gt,
+            dim=1,
+            keepdim=True,
+        )
+        l_global = pixel_epe.mean()
+
+        # B. Focused low-observability loss: normalized specifically over active low-obs pixels
+        # For M >= tau, gate == 0, so clean observable pixels receive 0 gradient here.
+        # For M < tau, this term normalizes error by the active area sum(gate), eliminating gradient dilution!
+        if self.alpha_focus > 0:
+            gate = (self.tau - m_obs_pred.detach()).clamp(min=0.0) / self.tau
+            gate_sum = gate.sum()
+            if gate_sum > 1e-4:
+                l_focus = (gate * pixel_epe).sum() / (gate_sum + 1e-4)
+            else:
+                l_focus = torch.tensor(0.0, device=flow_pred.device)
+        else:
+            l_focus = torch.tensor(0.0, device=flow_pred.device)
+
+        l_flow_total = l_global + self.alpha_focus * l_focus
 
         # 3. Regularization on delta flow to prevent hallucinating motion bias in dark voids
         if delta_flow is not None and self.lambda_reg > 0:
@@ -164,13 +193,14 @@ class JointLoss(nn.Module):
 
         l_total = (
             self.lambda_obs * l_obs
-            + self.lambda_flow * l_flow
+            + self.lambda_flow * l_flow_total
             + self.lambda_reg * l_reg
         )
 
         return {
             "total": l_total,
-            "flow": l_flow,
+            "flow": l_global,
+            "flow_focus": l_focus,
             "observability": l_obs,
             "reg": l_reg,
         }
