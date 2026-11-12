@@ -624,6 +624,7 @@ def main():
 
     history_path = log_dir / "history.json"
 
+    history = []
     if history_path.exists():
         with open(history_path, "r") as f:
             history = json.load(f)
