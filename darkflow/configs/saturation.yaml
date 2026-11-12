@@ -1,0 +1,81 @@
+dataset:
+  root: "data/corrupted_pairs/saturation"
+  severities:
+    - S1
+    - S2
+    - S3
+    - S4
+  image_height: 436
+  image_width: 1024
+
+splits:
+  train:
+    - alley_1
+    - ambush_2
+    - ambush_5
+    - ambush_6
+    - ambush_7
+    - bamboo_2
+    - bandage_1
+    - bandage_2
+    - cave_4
+    - market_5
+    - market_6
+    - shaman_3
+    - sleeping_2
+    - temple_2
+    - temple_3
+
+  val:
+    - alley_2
+    - ambush_4
+    - bamboo_1
+
+  test:
+    - cave_2
+    - market_2
+    - mountain_1
+    - shaman_2
+    - sleeping_1
+
+searaft:
+  checkpoint: "checkpoints/sea_raft_spring_M/model.safetensors"
+  device: "cuda"
+  iterations: 12
+
+observability:
+  sigma: 1.0
+
+features:
+  gradient:
+    enabled: true
+  localised_norm:
+    enabled: true
+    kernel_size: 7
+
+training:
+  batch_size: 8
+  num_workers: 8
+  epochs: 50
+  learning_rate: 0.0001
+  weight_decay: 0.0001
+
+  lambda_obs: 10.0
+  lambda_flow: 1.0
+  lambda_reg: 0.001
+  alpha_focus: 0.5
+  gate_power: 1.0
+  lr_scheduler: "cosine"
+
+  device: "cuda"
+
+  checkpoint_dir: "training/checkpoints_saturation"
+  log_dir: "training/logs_saturation"
+
+  save_every: 5
+
+outputs:
+  root: "results/darkflow_saturation"
+  searaft: "results/darkflow_saturation/searaft"
+  observability_gt: "results/darkflow_saturation/targets/M_obs_gt"
+  features: "results/darkflow_saturation/features"
