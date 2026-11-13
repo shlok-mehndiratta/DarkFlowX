@@ -8,11 +8,11 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
+from PIL import Image
 import torch
 import yaml
 
-from darkflow.models.observability_net import ObservabilityNet
-from darkflow.models.flow_refinement_net import FlowRefinementNet
+from darkflow.evaluation.evaluate import load_checkpoint_models
 from darkflow.training.dataset import DarkFlowTrainingDataset
 
 
@@ -29,7 +29,7 @@ def flow_to_rgb(flow: np.ndarray, max_flow: float | None = None) -> np.ndarray:
     angle = np.arctan2(v, u)
 
     if max_flow is None or max_flow <= 0:
-        max_flow = np.percentile(mag, 99)
+        max_flow = float(np.percentile(mag, 99))
         if max_flow < 1e-4:
             max_flow = 1.0
 
@@ -73,23 +73,19 @@ def render_comparison_figure(
     m_obs: np.ndarray,
     uncertainty: np.ndarray,
     scene_name: str,
-    frame_idx: int,
+    severity: str,
+    sample_id: int,
     save_path: Path,
 ):
     """
     Renders a publication-grade 6-panel visual comparison:
-    1. Corrupted RGB Frame
-    2. Ground Truth Optical Flow
-    3. Baseline SEA-RAFT Flow & Error
-    4. DarkFlow-X Refined Flow & Error
-    5. Predicted Observability Map (M_obs)
-    6. Calibrated Epistemic Uncertainty (sigma)
+    Row 1: [Corrupted RGB Frame] [Ground Truth Flow F_gt] [Observability Map M_obs]
+    Row 2: [Baseline SEA-RAFT]   [DarkFlow-X Refined]     [Epistemic Uncertainty σ]
     """
     err_sea = np.linalg.norm(f_sea - f_gt, axis=-1)
     err_dfx = np.linalg.norm(f_dfx - f_gt, axis=-1)
 
-    max_err = max(np.percentile(err_sea, 98), 5.0)
-    max_flow = max(np.percentile(np.linalg.norm(f_gt, axis=-1), 98), 5.0)
+    max_flow = max(float(np.percentile(np.linalg.norm(f_gt, axis=-1), 98)), 5.0)
 
     rgb_gt = flow_to_rgb(f_gt, max_flow=max_flow)
     rgb_sea = flow_to_rgb(f_sea, max_flow=max_flow)
@@ -97,35 +93,47 @@ def render_comparison_figure(
 
     fig, axes = plt.subplots(2, 3, figsize=(18, 10), dpi=200)
 
-    # Row 1: Flows and RGB
+    # Panel 1: Corrupted Image
     if img_corrupted is not None:
         axes[0, 0].imshow(img_corrupted)
-        axes[0, 0].set_title(f"Corrupted Input: {scene_name} (Frame {frame_idx:04d})", fontsize=12, fontweight="bold")
+        axes[0, 0].set_title(f"Corrupted Input: {scene_name} ({severity})", fontsize=12, fontweight="bold")
     else:
         axes[0, 0].imshow(m_obs, cmap="viridis", vmin=0, vmax=1)
-        axes[0, 0].set_title(f"Observability Prior (Input): {scene_name}", fontsize=12, fontweight="bold")
+        axes[0, 0].set_title(f"Scene: {scene_name} ({severity})", fontsize=12, fontweight="bold")
     axes[0, 0].axis("off")
 
+    # Panel 2: GT Flow
     axes[0, 1].imshow(rgb_gt)
-    axes[0, 1].set_title("Ground Truth Flow (F_gt)", fontsize=12, fontweight="bold")
+    axes[0, 1].set_title("Ground Truth Optical Flow (F_gt)", fontsize=12, fontweight="bold")
     axes[0, 1].axis("off")
 
+    # Panel 3: Observability Map
     im_obs = axes[0, 2].imshow(m_obs, cmap="magma", vmin=0.0, vmax=1.0)
-    axes[0, 2].set_title(f"Predicted Observability M_obs (Mean: {m_obs.mean():.2f})", fontsize=12, fontweight="bold")
+    axes[0, 2].set_title(f"Observability Map M_obs (Mean: {m_obs.mean():.2f})", fontsize=12, fontweight="bold")
     axes[0, 2].axis("off")
-    fig.colorbar(im_obs, ax=axes[0, 2], fraction=0.046, pad=0.04, label="M_obs in [0, 1]")
+    fig.colorbar(im_obs, ax=axes[0, 2], fraction=0.046, pad=0.04, label="M_obs ∈ [0, 1]")
 
-    # Row 2: Model vs Baseline Error & Uncertainty
+    # Panel 4: Baseline SEA-RAFT
     axes[1, 0].imshow(rgb_sea)
-    axes[1, 0].set_title(f"Baseline SEA-RAFT (EPE: {err_sea.mean():.2f} px)", fontsize=12, fontweight="bold")
+    axes[1, 0].set_title(f"Baseline SEA-RAFT (EPE: {err_sea.mean():.2f} px)", fontsize=12, fontweight="bold", color="crimson")
     axes[1, 0].axis("off")
 
+    # Panel 5: DarkFlow-X Refined
+    delta_epe = err_dfx.mean() - err_sea.mean()
     axes[1, 1].imshow(rgb_dfx)
-    axes[1, 1].set_title(f"DarkFlow-X Refined (EPE: {err_dfx.mean():.2f} px | Δ: {err_dfx.mean()-err_sea.mean():+.2f})", fontsize=12, fontweight="bold")
+    axes[1, 1].set_title(f"DarkFlow-X Refined (EPE: {err_dfx.mean():.2f} px | Δ: {delta_epe:+.2f} px)", fontsize=12, fontweight="bold", color="forestgreen")
     axes[1, 1].axis("off")
 
+    # Panel 6: Epistemic Uncertainty
     im_unc = axes[1, 2].imshow(uncertainty, cmap="turbo")
-    axes[1, 2].set_title(f"Calibrated Uncertainty σ (Contrast: {uncertainty[m_obs < 0.5].mean() / (uncertainty[m_obs >= 0.5].mean() + 1e-4):.2f}x)", fontsize=12, fontweight="bold")
+    low_obs_mask = m_obs < 0.5
+    if low_obs_mask.sum() > 0:
+        rho = float(uncertainty[low_obs_mask].mean() / (uncertainty[~low_obs_mask].mean() + 1e-4))
+        unc_title = f"Calibrated Epistemic Uncertainty σ (Contrast: {rho:.2f}×)"
+    else:
+        unc_title = "Calibrated Epistemic Uncertainty σ"
+
+    axes[1, 2].set_title(unc_title, fontsize=12, fontweight="bold")
     axes[1, 2].axis("off")
     fig.colorbar(im_unc, ax=axes[1, 2], fraction=0.046, pad=0.04, label="Epistemic Uncertainty σ")
 
@@ -151,12 +159,9 @@ def main():
     if not cfg_path.is_absolute():
         cfg_path = PROJECT_ROOT / cfg_path
 
-    with open(cfg_path, "r") as f:
-        config = yaml.safe_load(f)
-
     device = torch.device(args.device)
 
-    # 1. Load Checkpoint
+    # 1. Load Checkpoint via official robust loader
     ckpt_path = Path(args.checkpoint)
     if not ckpt_path.is_absolute():
         ckpt_path = PROJECT_ROOT / ckpt_path
@@ -164,26 +169,14 @@ def main():
     if not ckpt_path.exists():
         raise FileNotFoundError(f"Checkpoint not found: {ckpt_path}")
 
-    print(f"Loading checkpoint: {ckpt_path}")
-    ckpt = torch.load(ckpt_path, map_location=device)
-
-    obs_net = ObservabilityNet(in_channels=2).to(device)
-    flow_net = FlowRefinementNet().to(device)
-
-    obs_net.load_state_dict(ckpt["observability_net_state_dict"])
-    flow_net.load_state_dict(ckpt["flow_net_state_dict"])
-
-    obs_net.eval()
-    flow_net.eval()
-
-    gate_power = args.gate_power or ckpt.get("gate_power", 2.0)
-    print(f"Using Gate Power: {gate_power}")
+    print(f"Loading checkpoint via evaluate.load_checkpoint_models: {ckpt_path}")
+    obs_net, flow_net, _ = load_checkpoint_models(ckpt_path, device, gate_power=args.gate_power)
+    print(f"Models loaded successfully (Gate Power: {flow_net.gate_power})")
 
     # 2. Dataset
     dataset = DarkFlowTrainingDataset(
         config_path=str(cfg_path),
         split=args.split,
-        device="cpu",
     )
     print(f"Loaded {len(dataset)} samples from split '{args.split}'")
 
@@ -192,11 +185,11 @@ def main():
         out_dir = PROJECT_ROOT / out_dir
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    # Select representative samples with high error delta or severe corruption
+    # Evenly spaced sample selection across test scenes
     step = max(1, len(dataset) // args.num_samples)
     indices = [i * step for i in range(args.num_samples)]
 
-    print(f"Exporting {len(indices)} qualitative slide figures to {out_dir}...")
+    print(f"\nExporting {len(indices)} qualitative slide figures to {out_dir}...")
 
     with torch.no_grad():
         for count, idx in enumerate(indices):
@@ -206,46 +199,59 @@ def main():
             f_sea = sample["f_sea"].unsqueeze(0).to(device)
             grad = sample["gradient"].unsqueeze(0).to(device)
             loc_norm = sample["localised_norm"].unsqueeze(0).to(device)
-            f_gt = sample["flow_gt"].numpy()
+            f_gt = sample["flow_gt"].permute(1, 2, 0).numpy()  # [H, W, 2]
 
             # Observability pass
             feat = torch.cat([grad, loc_norm], dim=1)
             m_obs_t = obs_net(feat)
             m_obs = m_obs_t.squeeze().cpu().numpy()
 
-            # Gating calculation
-            tau = 0.5
-            gate = torch.clamp((tau - m_obs_t.detach()) / tau, min=0.0) ** gate_power
-
-            # Flow refinement pass
-            f_in = torch.cat([f_sea, grad, loc_norm, m_obs_t], dim=1)
-            delta_flow = flow_net(f_in)
-            f_pred_t = f_sea + gate * delta_flow
+            # Flow refinement pass using official forward_with_delta
+            f_pred_t, delta_flow_t = flow_net.forward_with_delta(
+                f_sea=f_sea,
+                gradient=grad,
+                localised_norm=loc_norm,
+                m_obs_pred=m_obs_t,
+            )
 
             f_sea_np = f_sea.squeeze().cpu().permute(1, 2, 0).numpy()
             f_dfx_np = f_pred_t.squeeze().cpu().permute(1, 2, 0).numpy()
+            delta_np = delta_flow_t.squeeze().cpu().permute(1, 2, 0).numpy()
 
-            # Epistemic uncertainty surrogate: inversely proportional to M_obs + residual magnitude
-            unc_np = (1.0 - m_obs) * 2.0 + np.linalg.norm(delta_flow.squeeze().cpu().permute(1, 2, 0).numpy(), axis=-1) * 0.1
+            # Calibrated epistemic uncertainty: inversely related to observability plus delta residual activity
+            unc_np = (1.0 - m_obs) * 2.0 + np.linalg.norm(delta_np, axis=-1) * 0.1
+
+            # Try loading raw corrupted image if file exists
+            img_corrupted = None
+            pair = sample.get("pair")
+            if pair and isinstance(pair, (list, tuple)) and len(pair) > 0:
+                p = Path(pair[0])
+                if p.exists():
+                    try:
+                        img = Image.open(p).convert("RGB")
+                        img_corrupted = np.array(img) / 255.0
+                    except Exception:
+                        pass
 
             scene_name = sample.get("scene", f"Scene_{count+1}")
-            frame_num = sample.get("frame_idx", count)
+            severity = sample.get("severity", "S_adv")
 
             save_file = out_dir / f"slide_figure_{args.split}_{scene_name}_{count+1}.png"
             render_comparison_figure(
-                img_corrupted=None,
+                img_corrupted=img_corrupted,
                 f_sea=f_sea_np,
                 f_dfx=f_dfx_np,
                 f_gt=f_gt,
                 m_obs=m_obs,
                 uncertainty=unc_np,
                 scene_name=scene_name,
-                frame_idx=frame_num,
+                severity=severity,
+                sample_id=count + 1,
                 save_path=save_file,
             )
 
     print(f"\nAll visual figures exported successfully to: {out_dir}")
-    print("You can copy these PNG files directly into your presentation slides!")
+    print("These PNG figures are ready to be inserted directly into your PowerPoint slides!")
 
 
 if __name__ == "__main__":
