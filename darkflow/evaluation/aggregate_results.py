@@ -22,20 +22,21 @@ from typing import Any, Dict, List, Optional
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 
-def infer_regime(record_meta: Dict[str, Any]) -> str:
-    """Infer corruption regime (darkness, glare, saturation, combined) from metadata."""
+def infer_regime(record_meta: Dict[str, Any], json_path: Optional[Path] = None) -> str:
+    """Infer corruption regime (darkness, glare, saturation, combined) from metadata or path."""
     cfg = str(record_meta.get("config", "")).lower()
     ckpt = str(record_meta.get("checkpoint", "")).lower()
+    fpath = str(json_path).lower() if json_path else ""
 
-    if "combined" in cfg or "combined" in ckpt:
+    if "combined" in cfg or "combined" in ckpt or "combined" in fpath:
         return "combined"
-    if "glare" in cfg or "glare" in ckpt:
+    if "glare" in cfg or "glare" in ckpt or "glare" in fpath:
         return "glare"
-    if "saturation" in cfg or "saturation" in ckpt:
+    if "saturation" in cfg or "saturation" in ckpt or "saturation" in fpath:
         return "saturation"
-    if "darkflow.yaml" in cfg or "checkpoints/" in ckpt or "darkness" in ckpt:
+    if "darkness" in cfg or "darkness" in ckpt or "darkness" in fpath or "darkflow.yaml" in cfg:
         return "darkness"
-    return "general"
+    return "darkness"
 
 
 def scan_evaluation_files(search_roots: List[Path]) -> List[Path]:
@@ -73,45 +74,58 @@ def parse_evaluation_file(json_path: Path) -> Optional[Dict[str, Any]]:
     overall = data.get("overall", {})
     by_scene = data.get("by_scene", {})
 
-    regime = infer_regime(meta)
+    regime = infer_regime(meta, json_path=json_path)
     split = meta.get("split", "unknown")
     timestamp = meta.get("timestamp", datetime.fromtimestamp(json_path.stat().st_mtime).strftime("%Y%m%d_%H%M%S"))
     severities = meta.get("severities", [])
 
-    model_metrics = overall.get("model", {})
-    baseline_metrics = overall.get("baseline", {})
-    comparison = overall.get("comparison", {})
+    evaluated_model = meta.get("evaluated_model", True)
+    model_metrics = overall.get("model", {}) if (evaluated_model and isinstance(overall.get("model"), dict)) else {}
+    baseline_metrics = overall.get("baseline", {}) if isinstance(overall.get("baseline"), dict) else {}
+    comparison = overall.get("comparison", {}) if isinstance(overall.get("comparison"), dict) else {}
 
     # Extract scalar numbers
     base_epe = baseline_metrics.get("mean_epe", float("nan"))
-    model_epe = model_metrics.get("mean_epe", float("nan"))
-    delta_epe = comparison.get("delta_mean_epe", model_epe - base_epe if not (np_isnan(model_epe) or np_isnan(base_epe)) else float("nan"))
-    imp_epe = comparison.get("pct_imp_mean_epe", float("nan"))
+    model_epe = model_metrics.get("mean_epe", float("nan")) if evaluated_model else float("nan")
+
+    if evaluated_model and not (np_isnan(model_epe) or np_isnan(base_epe)):
+        delta_epe = comparison.get("delta_mean_epe", model_epe - base_epe)
+        imp_epe = comparison.get("pct_imp_mean_epe", float("nan"))
+    else:
+        delta_epe = float("nan")
+        imp_epe = float("nan")
 
     base_fl = baseline_metrics.get("fl_all", float("nan"))
-    model_fl = model_metrics.get("fl_all", float("nan"))
+    model_fl = model_metrics.get("fl_all", float("nan")) if evaluated_model else float("nan")
     delta_fl = comparison.get("delta_fl_all", model_fl - base_fl if not (np_isnan(model_fl) or np_isnan(base_fl)) else float("nan"))
 
     # Regional low-obs and observable
     base_regional = baseline_metrics.get("regional", {})
-    model_regional = model_metrics.get("regional", {})
+    model_regional = model_metrics.get("regional", {}) if evaluated_model else {}
     base_low_obs = base_regional.get("epe_low_obs", float("nan"))
-    model_low_obs = model_regional.get("epe_low_obs", float("nan"))
+    model_low_obs = model_regional.get("epe_low_obs", float("nan")) if evaluated_model else float("nan")
     delta_low_obs = model_low_obs - base_low_obs if not (np_isnan(model_low_obs) or np_isnan(base_low_obs)) else float("nan")
 
     base_obs = base_regional.get("epe_obs", float("nan"))
-    model_obs = model_regional.get("epe_obs", float("nan"))
+    model_obs = model_regional.get("epe_obs", float("nan")) if evaluated_model else float("nan")
     delta_obs = model_obs - base_obs if not (np_isnan(model_obs) or np_isnan(base_obs)) else float("nan")
 
     # Observability & calibration
-    obs = model_metrics.get("observability", {})
+    obs = model_metrics.get("observability", {}) if isinstance(model_metrics, dict) else {}
     roc_auc = obs.get("roc_auc", float("nan"))
     pr_auc = obs.get("pr_auc", float("nan"))
     f1 = obs.get("optimal_f1", float("nan"))
     mse = obs.get("mse", float("nan"))
 
-    ause = model_metrics.get("ause", {}).get("ause", float("nan"))
-    rho_sigma = model_metrics.get("uncertainty_contrast", float("nan"))
+    raw_ause = model_metrics.get("ause") if isinstance(model_metrics, dict) else None
+    if isinstance(raw_ause, dict):
+        ause = raw_ause.get("ause", float("nan"))
+    elif isinstance(raw_ause, (float, int)):
+        ause = float(raw_ause)
+    else:
+        ause = float("nan")
+
+    rho_sigma = model_metrics.get("uncertainty_contrast", float("nan")) if isinstance(model_metrics, dict) else float("nan")
 
     # Bootstrap CI
     ci_info = comparison.get("paired_bootstrap_ci_delta_epe", {})
@@ -126,7 +140,7 @@ def parse_evaluation_file(json_path: Path) -> Optional[Dict[str, Any]]:
     for sc_name, sc_data in by_scene.items():
         total_scenes += 1
         sc_base_epe = sc_data.get("baseline", {}).get("mean_epe", float("nan"))
-        sc_model_epe = sc_data.get("model", {}).get("mean_epe", float("nan"))
+        sc_model_epe = sc_data.get("model", {}).get("mean_epe", float("nan")) if evaluated_model else float("nan")
         sc_delta = sc_data.get("comparison", {}).get("delta_mean_epe", sc_model_epe - sc_base_epe)
         sc_pct = sc_data.get("comparison", {}).get("pct_imp_mean_epe", float("nan"))
         is_win = (sc_model_epe <= sc_base_epe) if not (np_isnan(sc_model_epe) or np_isnan(sc_base_epe)) else False
@@ -381,7 +395,10 @@ def create_backup_archive(archive_path: Path, items_to_archive: List[Path]) -> N
     with tarfile.open(archive_path, "w:gz") as tar:
         for item in items_to_archive:
             if item.exists():
-                arcname = item.relative_to(PROJECT_ROOT) if item.is_relative_to(PROJECT_ROOT) else item.name
+                try:
+                    arcname = item.relative_to(PROJECT_ROOT)
+                except ValueError:
+                    arcname = item.name
                 print(f"  + Archiving {arcname}")
                 tar.add(item, arcname=str(arcname))
             else:
