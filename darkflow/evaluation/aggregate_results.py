@@ -607,24 +607,34 @@ def main():
 
     print("=" * 95)
 
-    # 4. Optional full backup
+    # 4. Optional lightweight backup
     if args.create_backup:
         backup_ts = datetime.now().strftime("%Y%m%d_%H%M%S")
         backup_path = out_dir / f"darkflow_benchmarks_backup_{backup_ts}.tar.gz"
         items_to_save = [
-            PROJECT_ROOT / "results",
+            PROJECT_ROOT / "results" / "official_benchmarks",
+            PROJECT_ROOT / "results" / "consolidated" / "official_publication_report.md",
+            PROJECT_ROOT / "results" / "consolidated" / "official_publication_summary.csv",
+            PROJECT_ROOT / "results" / "consolidated" / "master_benchmark_summary.json",
+            PROJECT_ROOT / "results" / "consolidated" / "all_runs_summary.csv",
+            PROJECT_ROOT / "darkflow" / "configs",
             PROJECT_ROOT / "experiments_archive",
-            PROJECT_ROOT / "training" / "logs",
-            PROJECT_ROOT / "training" / "logs_glare",
-            PROJECT_ROOT / "training" / "logs_saturation",
-            PROJECT_ROOT / "training" / "logs_saturation_s1s3",
-            PROJECT_ROOT / "training" / "logs_combined",
-            PROJECT_ROOT / "training" / "checkpoints",
-            PROJECT_ROOT / "training" / "checkpoints_glare",
-            PROJECT_ROOT / "training" / "checkpoints_saturation",
-            PROJECT_ROOT / "training" / "checkpoints_saturation_s1s3",
-            PROJECT_ROOT / "training" / "checkpoints_combined",
         ]
+        # Include evaluation JSON folders specifically (excluding heavy .npy features and searaft flows)
+        if (PROJECT_ROOT / "results").exists():
+            for eval_dir in (PROJECT_ROOT / "results").glob("**/evaluations"):
+                items_to_save.append(eval_dir)
+
+        # Include training logs
+        if (PROJECT_ROOT / "training").exists():
+            for log_dir in (PROJECT_ROOT / "training").glob("logs*"):
+                items_to_save.append(log_dir)
+
+        # Include best checkpoints specifically
+        if (PROJECT_ROOT / "training").exists():
+            for ckpt in (PROJECT_ROOT / "training").glob("checkpoints*/*best.pt"):
+                items_to_save.append(ckpt)
+
         create_backup_archive(backup_path, items_to_save)
 
 
