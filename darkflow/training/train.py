@@ -292,6 +292,7 @@ def save_checkpoint(
         "train_metrics": train_metrics,
         "val_metrics": val_metrics,
         "config": config,
+        "gate_power": getattr(flow_net, "gate_power", 1.0),
     }
 
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -466,6 +467,9 @@ def main():
         if args.gate_power is not None
         else float(training_cfg.get("gate_power", 1.0))
     )
+    training_cfg["gate_power"] = gate_power
+    training_cfg["alpha_focus"] = alpha_focus
+    training_cfg["lambda_reg"] = lambda_reg
 
     lr_scheduler_type = (
         args.lr_scheduler

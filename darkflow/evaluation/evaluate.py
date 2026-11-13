@@ -89,6 +89,7 @@ def choose_device(requested_device: Optional[str] = None, config: Optional[Dict]
 def load_checkpoint_models(
     checkpoint_path: str | Path,
     device: torch.device,
+    gate_power: Optional[float] = None,
 ) -> Tuple[ObservabilityNet, FlowRefinementNet, Dict[str, Any]]:
     """
     Load ObservabilityNet and FlowRefinementNet from checkpoint file.
@@ -109,8 +110,20 @@ def load_checkpoint_models(
             return {(k[7:] if k.startswith("module.") else k): v for k, v in sd_candidate.items()}
         return sd_candidate
 
+    effective_gate_power = gate_power
+    if effective_gate_power is None:
+        effective_gate_power = checkpoint.get("gate_power")
+    if effective_gate_power is None and "config" in checkpoint and isinstance(checkpoint["config"], dict):
+        effective_gate_power = checkpoint["config"].get("training", {}).get("gate_power")
+    if effective_gate_power is None:
+        effective_gate_power = 1.0
+
     obs_net = ObservabilityNet(in_channels=2).to(device)
-    flow_net = FlowRefinementNet(in_channels=5, out_channels=2).to(device)
+    flow_net = FlowRefinementNet(
+        in_channels=5,
+        out_channels=2,
+        gate_power=float(effective_gate_power),
+    ).to(device)
 
     obs_sd = checkpoint.get("observability_net") or checkpoint.get("obs_net")
     if obs_sd is not None:
@@ -446,6 +459,7 @@ def run_evaluation(
     low_obs_threshold: float = 0.5,
     ause_bins: int = 20,
     bootstrap_samples: int = 5000,
+    gate_power: Optional[float] = None,
 ) -> Dict[str, Any]:
     """
     Run evaluation pipeline across the specified split.
@@ -476,8 +490,8 @@ def run_evaluation(
     flow_net: Optional[FlowRefinementNet] = None
     if evaluated_model:
         assert checkpoint_path is not None
-        obs_net, flow_net, _ = load_checkpoint_models(checkpoint_path, device)
-        print("Models loaded successfully.")
+        obs_net, flow_net, _ = load_checkpoint_models(checkpoint_path, device, gate_power=gate_power)
+        print(f"Models loaded successfully (Gate Power: {flow_net.gate_power}).")
 
     # 2. Dataset and loader
     dataset = DarkFlowTrainingDataset(
@@ -760,6 +774,12 @@ def main() -> None:
         default=5000,
         help="Bootstrap resamples for paired difference confidence intervals (default: 5000).",
     )
+    parser.add_argument(
+        "--gate-power",
+        type=float,
+        default=None,
+        help="Gate exponent for FlowRefinementNet (defaults to checkpoint value or 1.0).",
+    )
 
     args = parser.parse_args()
 
@@ -784,6 +804,7 @@ def main() -> None:
         low_obs_threshold=args.threshold_low_obs,
         ause_bins=args.ause_bins,
         bootstrap_samples=args.bootstrap_samples,
+        gate_power=args.gate_power,
     )
 
 
