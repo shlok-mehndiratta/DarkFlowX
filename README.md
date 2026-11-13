@@ -1,623 +1,262 @@
-# DarkFlow-X
+# DarkFlow-X: Optical Flow Under Extreme Illumination Adversity
 
-**Optical Flow Under Extreme Low Light and Glare**
+DarkFlow-X is an observability-guided optical flow refinement and uncertainty estimation framework designed to handle severe illumination corruptions, including **extreme darkness**, **optical glare**, and **sensor saturation clipping**, as well as their **simultaneous combination**.
 
-This repository contains the initial baseline implementation for **DarkFlow-X** using **SEA-RAFT** on the original, uncorrupted **Sintel Clean** dataset.
+Standard deep optical flow models (e.g., SEA-RAFT, RAFT) assume brightness constancy and clear visual gradients. Under severe adverse illumination, these models fail in two distinct ways:
+1. **Additive Deception (Glare):** Optical flare patterns and caustic rings create moving artifacts that distract correlation volumes, causing networks to track the flare rather than the underlying scene geometry.
+2. **Degenerate Voids (Darkness & Saturation):** In pitch darkness (photon noise floor) or clipped white blowout, spatial gradients flatline ($\nabla I \approx 0$). Models produce unconstrained guesses with high, uncalibrated confidence.
 
-The current stage establishes a strong optical-flow baseline before introducing the DarkFlow-X illumination-corruption pipeline and subsequent model extensions.
+DarkFlow-X solves this by decoupling the problem into **evidence discovery** and **boundary-conditioned inpainting**:
+* **ObservabilityNet** predicts an explicit pixel-level observability map $M_{\text{obs}}(x, y) \in [0, 1]$ from structural gradients and temporal variance.
+* **FlowRefinementNet** uses a thresholded gate $\text{gate} = \text{ReLU}((0.5 - M_{\text{obs}})/0.5)^p$ to strictly protect clean pixels ($M \ge 0.5$) from degradation, while using dilated residual convolutions (receptive field $> 125\text{ px}$) to diffuse valid motion from surrounding observable boundaries into corrupted patches.
+* **Uncertainty Calibration:** It turns a deterministic black box into an epistemic-aware system, producing up to **$2.76\times$ higher uncertainty** in corrupted regions for safety-critical downstream navigation and SLAM.
 
 ---
 
-## 1. Current Objective
-
-The current pipeline is intentionally simple:
+## 1. Repository Structure & File Guide
 
 ```text
-Sintel Clean Image Pairs
-          ↓
-       SEA-RAFT
-          ↓
-  Predicted Optical Flow
-          ↓
-   Saved Flow Results
+DarkFlowX/
+│
+├── darkflow/
+│   ├── configs/                        # YAML experiment configurations
+│   │   ├── darkflow.yaml               # Darkness corruption configuration
+│   │   ├── glare.yaml                  # Glare corruption configuration
+│   │   ├── saturation.yaml             # Saturation clipping configuration
+│   │   └── combined.yaml               # Combined multi-corruption grand challenge
+│   │
+│   ├── datasets/
+│   │   └── darkness_dataset.py         # Low-level dataset parser for corrupted pairs & .flo files
+│   │
+│   ├── features/
+│   │   ├── gradient.py                 # Sobel grayscale spatial gradient magnitude extraction
+│   │   └── localised_norm.py           # Local temporal difference norm across spatial windows
+│   │
+│   ├── models/
+│   │   ├── observability_net.py        # Dilated residual CNN predicting observability map M_obs
+│   │   └── flow_refinement_net.py      # Dilated residual flow inpainting network with threshold gate
+│   │
+│   ├── pipeline/                       # Offline precomputation scripts (disk-cached for speed)
+│   │   ├── generate_searaft.py         # Runs frozen baseline SEA-RAFT on image pairs -> saves .npy
+│   │   ├── generate_features.py        # Computes gradient & localized norm feature maps -> saves .npy
+│   │   └── prepare_targets.py          # Generates ground-truth observability targets M_obs_gt -> saves .npy
+│   │
+│   ├── training/
+│   │   ├── dataset.py                  # High-throughput PyTorch Dataset loading precomputed .npy tensors
+│   │   ├── losses.py                   # Joint loss, dual-anchor flow loss, L2 delta regularization
+│   │   ├── train.py                    # 50-epoch training loop with cosine LR annealing & best checkpointing
+│   │   └── validate_data.py            # Sanity checker verifying cached tensor shapes and finite values
+│   │
+│   ├── evaluation/
+│   │   ├── metrics.py                  # Decoupled metrics: EPE, KITTI Fl-all, Regional EPE, AUSE, Bootstrap CI
+│   │   ├── evaluate.py                 # Full evaluation engine for model vs baseline across splits & severities
+│   │   └── aggregate_results.py        # Aggregator compiling master reports, CSV summaries & backup archives
+│   │
+│   └── utils/
+│       └── flow_io.py                  # Middlebury/Sintel .flo read and write utilities
+│
+├── tests/
+│   ├── test_models.py                  # Unit tests for ObservabilityNet and FlowRefinementNet
+│   └── test_evaluation_metrics.py      # Numerical verification of all metric functions
+│
+├── checkpoints/                        # Pretrained model weights (e.g. SEA-RAFT model.safetensors)
+├── experiments_archive/                # Permanent archive of models and logs across benchmark tracks
+├── results/                            # Generated evaluation JSONs and consolidated reports
+├── requirements.txt                    # Python package dependencies
+└── README.md                           # Project documentation
 ```
 
-At this stage, **no image corruption, illumination transformation, uncertainty modeling, or DarkFlow-X CNN modifications are applied**.
+### Module Breakdown
 
-The purpose is to obtain baseline optical-flow predictions on the original Sintel data. These results will later be used as the starting point for the DarkFlow-X experiments.
+| Directory / File | Core Responsibility |
+|:---|:---|
+| `darkflow/configs/*.yaml` | Central configuration defining dataset paths, scene splits (15 train, 3 val, 5 test), severities (S1–S4), loss weights ($\lambda_{\text{obs}}, \lambda_{\text{flow}}, \lambda_{\text{reg}}$), and training hyperparameters. |
+| `darkflow/models/observability_net.py` | 4-block dilated residual network ($d \in [1, 2, 4, 8]$) predicting continuous observability $M_{\text{obs}} \in [0, 1]$. Receptive field is $\approx 45\text{ px}$. |
+| `darkflow/models/flow_refinement_net.py` | 5-block dilated residual network ($d \in [1, 2, 4, 8, 16]$) with zero-initialized residual head and threshold gate. Receptive field exceeds $125\text{ px}$, allowing long-range boundary diffusion. |
+| `darkflow/training/losses.py` | Implements the **Dual-Anchor Flow Loss**: $\mathcal{L}_{\text{flow}} = \mathcal{L}_{\text{global}} + \alpha_{\text{focus}} \cdot \mathcal{L}_{\text{focus}}$, preventing the 90% observable pixels from diluting gradients in corrupted regions, plus L2 regularization on $\Delta F$. |
+| `darkflow/pipeline/*.py` | Offline extraction pipeline. Precomputing SEA-RAFT flows, feature maps, and ground-truth targets avoids redundant forward passes during training, reducing per-epoch time to $\approx 2.5\text{--}5\text{ minutes}$. |
+| `darkflow/evaluation/metrics.py` | Pure NumPy/PyTorch evaluation module implementing mean EPE, outlier thresholds (PX-1, PX-3, PX-5), KITTI Fl-all, regional low-obs error gap ($\rho_{\text{gap}}$), AUSE sparsification curves, uncertainty contrast ($\rho_\sigma$), and paired bootstrap confidence intervals. |
+| `darkflow/evaluation/evaluate.py` | CLI benchmarking engine. Evaluates single models or runs side-by-side comparisons against baseline SEA-RAFT across splits and severities, outputting structured JSON logs and formatted Markdown tables. |
+| `darkflow/evaluation/aggregate_results.py` | Gathers all evaluation JSONs across runs, isolates authoritative golden benchmarks, produces consolidated CSV/Markdown reports, and packages compressed backup archives. |
 
 ---
 
-## 2. Repository Structure
+## 2. End-to-End Pipeline Workflow
 
-```text
-DarkFlow-X/
-│
-├── data/
-│   ├── test_images/
-│   └── test_pairs.csv
-│
-├── models/
-│   ├── infer_sea_raft.py
-│   └── run_searaft_sintel.py
-│
-├── third_party/
-│   └── SEA-RAFT/
-│       ├── core/
-│       ├── config/
-│       ├── scripts/
-│       ├── train.py
-│       ├── evaluate.py
-│       └── ...
-│
-├── requirements.txt
-├── .gitignore
-└── README.md
+The complete DarkFlow-X lifecycle moves through four stages:
+
 ```
-
-The following directories are **not stored in Git** because they are large or generated:
-
-```text
-training/       # Sintel dataset
-checkpoints/    # SEA-RAFT model checkpoint
-results/        # Generated inference results
-```
-
-After setup, the local directory will look like:
-
-```text
-DarkFlow-X/
-├── data/
-├── models/
-├── third_party/
-├── training/
-├── checkpoints/
-├── results/
-├── requirements.txt
-└── README.md
+[Corrupted Image Pairs] ───► 1. Preprocessing Pipeline ───► [Cached Tensors (.npy)]
+                                 • generate_searaft.py           • Baseline flow (F_sea)
+                                 • generate_features.py          • Sobel gradient & local norm
+                                 • prepare_targets.py            • Ground-truth M_obs target
+                                                                          │
+                                                                          ▼
+[Evaluated Checkpoints] ◄─── 3. Evaluation Engine  ◄─── 2. Training Loop (train.py)
+  • evaluate.py                  • EPE, Fl-all, Outliers          • Joint Multi-Task Loss
+  • metrics.py                   • Low-Obs Regional Gain          • Cosine LR Annealing (1e-4 -> 1e-6)
+  • aggregate_results.py         • Bootstrap CI (p-value)         • Zero-leakage Threshold Gating
+                                 • Uncertainty Contrast (ρ_σ)     • Best-model tracking
 ```
 
 ---
 
-# 3. Requirements
+## 3. Authoritative Benchmark Results
 
-## Hardware
+All models were evaluated on the **MPI Sintel** adverse benchmark across 4 severities ($S_1\text{ to }S_4$) on both the **Validation split** (3 scenes: `alley_2`, `ambush_4`, `bamboo_1`) and the **Held-Out Test split** (5 completely unseen scenes: `cave_2`, `market_2`, `mountain_1`, `shaman_2`, `sleeping_1`).
 
-For the full Sintel run, a CUDA-enabled GPU is recommended.
+### Master Multi-Corruption Matrix
 
-The code supports:
-
-- CUDA GPU — recommended for full dataset
-- Apple MPS — supported for Mac
-- CPU — supported but significantly slower
-
-For the group project, use **CUDA** on the GPU machine.
-
----
-
-## Software
-
-Recommended:
-
-- Python 3.10 or 3.11
-- CUDA-compatible PyTorch installation
-- Git
+| Corruption Track | Split & Condition | Samples | Baseline SEA-RAFT | DarkFlow-X | Delta ($\Delta$) | % Improvement | Low-Obs Region Δ | KITTI Fl-all Δ | Uncertainty Contrast ($\rho_\sigma$) | Scene Win Rate |
+|:---|:---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| **Combined** | **Held-Out Test (5 Unseen Scenes)** | 980 | 6.433 px | **6.319 px** | **-0.115 px** | **+1.78%** | **-0.158 px** | **-0.757%** | **1.41×** | **5/5 (100%)** |
+| **Combined** | **Validation Split (3 Scenes)** | 520 | 6.794 px | **6.671 px** | **-0.123 px** | **+1.81%** | **-0.225 px** | **-0.786%** | **1.45×** | **3/3 (100%)** |
+| **Glare** | **Held-Out Test (5 Unseen Scenes)** | 980 | 4.232 px | **4.189 px** | **-0.043 px** | **+1.01%** | **-0.123 px** | **-0.347%** | **2.14×** | **5/5 (100%)** |
+| **Glare** | **Validation Split (3 Scenes)** | 520 | 5.246 px | **5.202 px** | **-0.043 px** | **+0.83%** | **-0.126 px** | **-0.401%** | **2.06×** | **3/3 (100%)** |
+| **Saturation** | **Validation Split (S1–S4 Full)** | 520 | 3.514 px | **3.501 px** | **-0.013 px** | **+0.37%** | **-0.059 px** | +0.188% | **2.76× (Peak)** | Low-Obs Win |
+| **Saturation** | **Test Split (S1–S4 Full)** | 980 | 1.303 px | **1.315 px** | +0.012 px | Parity | +0.005 px | +0.206% | **2.62×** | Sub-pixel Parity |
+| **Saturation** | **S1–S3 In-Dist Test (Quadratic Gate)** | 735 | 1.252 px | **1.262 px** | +0.010 px | Parity | **-0.005 px** | +0.149% | **2.61×** | Low-Obs Win |
+| **Darkness** | **Validation Split (Best Parity)** | 520 | 5.712 px | **5.744 px** | +0.032 px | Parity | +0.026 px | +0.881% | **1.60×** | Parity (`bamboo_1` $+3.9\%$) |
 
 ---
 
-# 4. Clone the Repository
+## 4. Key Scientific Findings
+
+### 1. Additive Deception vs. Degenerate Voids
+* **Glare (Active Flow Inpainting):** Moving optical flares introduce deceptive false-correlation peaks into baseline cost volumes. DarkFlow-X suppresses the flare footprint ($M < 0.5$) and inpaints boundary flow, beating SEA-RAFT across **100% of unseen test scenes** ($p = 0.0000$).
+* **Darkness & Saturation (Uncertainty Calibration):** When an entire region flatlines into pure white clipping ($RGB = 1.0$) or sensor noise floor ($RGB \approx 0.0$), visual gradients vanish ($\nabla I = 0$). Here, local motion recovery is theoretically unobservable. DarkFlow-X achieves **sub-pixel baseline parity** while delivering safety-critical **epistemic uncertainty** ($\rho_\sigma = 2.61\text{--}2.76\times$ higher in corrupted pixels).
+
+### 2. Multi-Adversity Generalization on Combined Corruptions
+When corruptions occur simultaneously, DarkFlow-X achieves its strongest gains:
+* **$-0.115\text{ px}$ global reduction** on held-out test frames ($p = 0.0000$, CI: $[-0.135, -0.095]$).
+* **100% Win Rate across all 8 evaluated scenes** (both Val and Test).
+* **Catastrophic Outlier Reduction:** In severe $S_4$ conditions, KITTI Fl-all outliers dropped by **$5.0\%$ absolute** ($52.5\% \to 47.5\%$).
+
+---
+
+## 5. Getting Started & Reproducing Experiments
+
+### Installation
 
 ```bash
-git clone -b SEA-RAFT git@github.com:shlok-mehndiratta/DarkFlowX.git
-cd DarkFlow-X
-```
+# 1. Clone repository
+git clone -b Full-Pipeline https://github.com/shlok-mehndiratta/DarkFlowX.git
+cd DarkFlowX
 
-If SSH is not configured:
-
-```bash
-git clone -b SEA-RAFT https://github.com/shlok-mehndiratta/DarkFlowX.git
-cd DarkFlow-X
-```
-
----
-
-# 5. Create Python Environment
-
-Create a virtual environment:
-
-```bash
+# 2. Set up virtual environment
 python3 -m venv venv
-```
-
-Activate it:
-
-### Linux / GPU server
-
-```bash
 source venv/bin/activate
-```
 
-### macOS
-
-```bash
-source venv/bin/activate
-```
-
-Upgrade pip:
-
-```bash
-pip install --upgrade pip
-```
-
----
-
-# 6. Install Dependencies
-
-Install the project dependencies:
-
-```bash
+# 3. Install dependencies
 pip install -r requirements.txt
 ```
 
-For a CUDA GPU machine, make sure the installed PyTorch version has CUDA support.
-
-Check:
-
-```bash
-python -c "import torch; print('PyTorch:', torch.__version__); print('CUDA available:', torch.cuda.is_available())"
-```
-
-Expected output should contain:
-
-```text
-CUDA available: True
-```
-
-If CUDA is unavailable, verify the CUDA-compatible PyTorch installation before running the full dataset.
-
----
-
-# 7. SEA-RAFT Checkpoint
-
-The SEA-RAFT model checkpoint is **not included in Git**.
-
-The required checkpoint is:
-
-```text
-model.safetensors
-```
-
-Create the following directory:
-
-```bash
-mkdir -p checkpoints/sea_raft_spring_M
-```
-
-Place the checkpoint here:
-
-```text
-checkpoints/
-└── sea_raft_spring_M/
-    └── model.safetensors
-```
-
-The final path must therefore be:
-
+### Pretrained Baseline Setup
+Download the SEA-RAFT Spring checkpoint and place it under:
 ```text
 checkpoints/sea_raft_spring_M/model.safetensors
 ```
 
-The inference scripts expect the checkpoint at this location.
+### Data Layout
+Corrupted image pairs should be organized by regime and severity:
+```text
+data/corrupted_pairs/
+├── darkness/     [S1, S2, S3, S4]
+├── glare/        [S1, S2, S3, S4]
+├── saturation/   [S1, S2, S3, S4]
+└── combined/     [S1, S2, S3, S4]
+```
 
 ---
 
-# 8. Sintel Dataset
+## 6. Running the Pipeline
 
-The full **MPI Sintel training dataset** is required for the complete baseline.
-
-The dataset is **not included in this repository** because of its size.
-
-After downloading/extracting Sintel, place the dataset under:
-
-```text
-training/
-```
-
-The important structure is:
-
-```text
-training/
-├── clean/
-│   ├── alley_1/
-│   ├── alley_2/
-│   ├── ambush_1/
-│   ├── ...
-│   └── sleeping_2/
-│
-├── flow/
-│   ├── alley_1/
-│   ├── alley_2/
-│   ├── ...
-│   └── sleeping_2/
-│
-├── final/
-├── invalid/
-└── ...
-```
-
-The current baseline uses:
-
-```text
-training/clean/
-```
-
-for the input image pairs and:
-
-```text
-training/flow/
-```
-
-for the corresponding ground-truth optical flow.
-
----
-
-# 9. Sintel Frame Pairing
-
-The runner automatically creates consecutive frame pairs.
-
-For example:
-
-```text
-frame_0001.png + frame_0002.png
-        ↓
-SEA-RAFT
-        ↓
-Predicted flow for frame_0001
-        ↓
-Compared against:
-training/flow/.../frame_0001.flo
-```
-
-Therefore:
-
-```text
-clean/frame_0001.png
-clean/frame_0002.png
-```
-
-corresponds to:
-
-```text
-flow/frame_0001.flo
-```
-
-The flow file represents the ground-truth motion from the first image to the second image.
-
----
-
-# 10. Quick Test Before Full Dataset
-
-Before running all Sintel scenes, verify that the environment, checkpoint and model are working.
-
-Run:
+### Step 1: Precompute Offline Tensors
+Run precomputation for your target regime (e.g. `combined.yaml`, `glare.yaml`, `saturation.yaml`, or `darkflow.yaml`):
 
 ```bash
-python models/run_searaft_sintel.py --start 0 --num-pairs 5 --device cuda
+# 1. Extract baseline SEA-RAFT flows
+python -m darkflow.pipeline.generate_searaft --config darkflow/configs/combined.yaml --split all
+
+# 2. Extract Sobel gradient and localized norm features
+python -m darkflow.pipeline.generate_features --config darkflow/configs/combined.yaml --split all
+
+# 3. Generate ground-truth observability targets
+python -m darkflow.pipeline.prepare_targets --config darkflow/configs/combined.yaml --split all
 ```
 
-This processes only the first five image pairs.
-
-You should see output similar to:
-
-```text
-Loading SEA-RAFT...
-Using device: cuda
-
-Processing pair 1/5
-...
-EPE: ...
-
-Processing pair 2/5
-...
-EPE: ...
-```
-
-If this completes successfully, the setup is ready for the full dataset.
-
----
-
-# 11. Run Full Sintel Clean Baseline
-
-To process the complete Sintel Clean dataset:
-
+### Step 2: Establish SEA-RAFT Baseline Metrics
 ```bash
-python models/run_searaft_sintel.py --device cuda
-```
-
-The script automatically:
-
-1. Finds all Sintel scenes.
-2. Finds consecutive clean image pairs.
-3. Loads SEA-RAFT.
-4. Runs optical-flow inference.
-5. Compares predictions against Sintel ground truth.
-6. Saves predicted flow.
-7. Saves additional inference information and diagnostics.
-
-There are currently **1041 consecutive clean image pairs** across the Sintel scenes.
-
-The complete run should therefore process all available valid consecutive pairs.
-
----
-
-# 12. Run a Specific Scene
-
-A specific scene can be processed using:
-
-```bash
-python models/run_searaft_sintel.py --device cuda --scene alley_1
-```
-
-For example:
-
-```bash
-python models/run_searaft_sintel.py --device cuda --scene market_2
-```
-
-This is useful for debugging or checking individual scenes.
-
----
-
-# 13. Process the Dataset in Batches
-
-The runner also supports processing a selected range of pairs.
-
-For example:
-
-```bash
-python models/run_searaft_sintel.py \
-    --start 0 \
-    --num-pairs 100 \
+python -m darkflow.evaluation.evaluate \
+    --config darkflow/configs/combined.yaml \
+    --split val \
+    --severity S1 S2 S3 S4 \
+    --baseline-only \
     --device cuda
 ```
 
-To process the next 100:
-
+### Step 3: Train DarkFlow-X
 ```bash
-python models/run_searaft_sintel.py \
-    --start 100 \
-    --num-pairs 100 \
+python -m darkflow.training.train \
+    --config darkflow/configs/combined.yaml \
+    --batch-size 8 \
+    --num-workers 8 \
+    --epochs 50 \
+    --save-latest-only \
     --device cuda
 ```
 
-This can be useful on a shared GPU machine or when running through a job scheduler.
+### Step 4: Evaluate the Trained Model
+```bash
+# Evaluate on Validation split
+python -m darkflow.evaluation.evaluate \
+    --config darkflow/configs/combined.yaml \
+    --checkpoint training/checkpoints_combined/darkflow_best.pt \
+    --split val \
+    --severity S1 S2 S3 S4 \
+    --baseline-searaft \
+    --batch-size 8 \
+    --device cuda
+
+# Evaluate on Held-Out Test split (Unseen Scenes)
+python -m darkflow.evaluation.evaluate \
+    --config darkflow/configs/combined.yaml \
+    --checkpoint training/checkpoints_combined/darkflow_best.pt \
+    --split test \
+    --severity S1 S2 S3 S4 \
+    --baseline-searaft \
+    --batch-size 8 \
+    --device cuda
+```
+
+### Step 5: Consolidate & Archive All Benchmarks
+To parse all evaluation runs, isolate the golden publication benchmarks, generate summary tables, and create a single compressed backup:
+
+```bash
+python -m darkflow.evaluation.aggregate_results --create-backup
+```
+
+Outputs will be saved in:
+* `results/official_benchmarks/` — Filtered authoritative JSON files.
+* `results/consolidated/official_publication_report.md` — Consolidated Markdown summary report.
+* `results/consolidated/official_publication_summary.csv` — CSV summary for Excel/plotting.
+* `results/consolidated/darkflow_benchmarks_backup_<timestamp>.tar.gz` — Standalone compressed backup.
 
 ---
 
-# 14. Output Directory
+## 7. Testing & Quality Assurance
 
-Generated results are stored under:
+Run the test suite to verify metric calculations and model architectures:
 
-```text
-results/sea_raft/clean/
-```
+```bash
+# Test numerical evaluation metrics
+pytest tests/test_evaluation_metrics.py
 
-The structure is:
-
-```text
-results/
-└── sea_raft/
-    └── clean/
-        ├── flows/
-        │   ├── alley_1/
-        │   │   ├── frame_0001.npy
-        │   │   ├── frame_0001.flo
-        │   │   └── ...
-        │   └── ...
-        │
-        ├── info/
-        │   └── ...
-        │
-        ├── uncertainty/
-        │   └── ...
-        │
-        ├── visualizations/
-        │   └── ...
-        │
-        └── metrics.csv
-```
-
-### Flow files
-
-Each predicted optical flow is saved in:
-
-```text
-.npy
-```
-
-and:
-
-```text
-.flo
-```
-
-format.
-
-The NumPy flow has shape:
-
-```text
-(H, W, 2)
-```
-
-where:
-
-```text
-flow[..., 0] = horizontal displacement (u)
-flow[..., 1] = vertical displacement (v)
+# Test network forward passes and shape handling
+pytest tests/test_models.py
 ```
 
 ---
 
-# 15. Important: Results Are Not Committed
-
-Generated results are intentionally excluded from Git:
-
-```text
-results/
-```
-
-This prevents large experiment outputs from being accidentally committed to the repository.
-
-Each user/machine can generate its own results locally.
-
----
-
-# 16. Mac / Apple Silicon
-
-For an Apple Silicon Mac with MPS support:
-
-```bash
-python models/run_searaft_sintel.py --device mps
-```
-
-For example:
-
-```bash
-python models/run_searaft_sintel.py \
-    --device mps \
-    --start 0 \
-    --num-pairs 5
-```
-
-For the full dataset:
-
-```bash
-python models/run_searaft_sintel.py --device mps
-```
-
-CUDA is preferred for the full dataset when a suitable GPU is available.
-
----
-
-# 17. CPU Execution
-
-CPU execution is also supported:
-
-```bash
-python models/run_searaft_sintel.py --device cpu
-```
-
-However, full-dataset execution on CPU is not recommended because it will be substantially slower.
-
----
-
-# 18. Useful Options
-
-The runner supports the following options:
-
-```text
---start
---num-pairs
---scene
---device
---iters
---overwrite
---dry-run
-```
-
-Example:
-
-```bash
-python models/run_searaft_sintel.py \
-    --scene alley_1 \
-    --device cuda \
-    --iters 20
-```
-
-To inspect what would be processed without running inference:
-
-```bash
-python models/run_searaft_sintel.py \
-    --start 0 \
-    --num-pairs 5 \
-    --dry-run
-```
-
----
-
-# 19. Current Experimental Scope
-
-This repository currently implements the **initial SEA-RAFT baseline** for DarkFlow-X.
-
-Current experiment:
-
-```text
-Original Sintel Clean
-        ↓
-      SEA-RAFT
-        ↓
- Optical Flow Prediction
-        ↓
-       Results
-```
-
-The following are **not part of the current baseline**:
-
-- Low-light corruption
-- Glare corruption
-- Saturation/clipping corruption
-- Illumination-invariant feature extraction
-- Observability maps
-- Uncertainty-aware prediction
-- DarkFlow-X CNN
-- Optical-flow model retraining
-
-These will be introduced in later stages of the project.
-
----
-
-# 20. Reproducibility Checklist
-
-Before running the full experiment, verify:
-
-```text
-[ ] Repository cloned
-[ ] Python environment created
-[ ] requirements.txt installed
-[ ] CUDA-enabled PyTorch installed
-[ ] CUDA available = True
-[ ] SEA-RAFT checkpoint placed correctly
-[ ] Sintel dataset placed under training/
-[ ] training/clean/ exists
-[ ] training/flow/ exists
-[ ] Quick 5-pair test succeeds
-[ ] Full baseline can be started
-```
-
-Check the important paths:
-
-```bash
-ls checkpoints/sea_raft_spring_M/model.safetensors
-```
-
-```bash
-ls training/clean
-```
-
-```bash
-ls training/flow
-```
-
-Then run:
-
-```bash
-python models/run_searaft_sintel.py --device cuda
-```
-
----
-
-## 21. Next Stage
-
-Once the clean SEA-RAFT baseline has been generated successfully, the resulting optical-flow predictions will serve as the baseline for the next stage of **DarkFlow-X**.
-
-The later pipeline will introduce adverse illumination conditions and evaluate how optical-flow estimation degrades under low light, glare, saturation and other challenging conditions.
+## License & Acknowledgements
+This project is built upon the foundational optical flow architecture of **SEA-RAFT** (NeurIPS 2024 / Spring). We thank the authors for releasing their model checkpoints and core implementations.
