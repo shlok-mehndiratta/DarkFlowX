@@ -637,7 +637,8 @@ def run_evaluation(
     # 6. JSON output
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     if output_path is None:
-        out_dir = PROJECT_ROOT / "results" / "darkflow" / "evaluations"
+        outputs_root = config.get("outputs", {}).get("root", "results/darkflow")
+        out_dir = PROJECT_ROOT / outputs_root / "evaluations"
         out_dir.mkdir(parents=True, exist_ok=True)
         final_output_path = out_dir / f"eval_{split}_{timestamp}.json"
     else:

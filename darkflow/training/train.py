@@ -400,6 +400,20 @@ def main():
         help="Learning rate scheduler ('cosine' or 'none', overrides config).",
     )
 
+    parser.add_argument(
+        "--checkpoint-dir",
+        type=str,
+        default=None,
+        help="Directory to save checkpoints (overrides config).",
+    )
+
+    parser.add_argument(
+        "--log-dir",
+        type=str,
+        default=None,
+        help="Directory to save training logs (overrides config).",
+    )
+
     args = parser.parse_args()
 
     # ---------------------------------------------------------
@@ -605,11 +619,15 @@ def main():
     # ---------------------------------------------------------
 
     checkpoint_dir = Path(
-        training_cfg["checkpoint_dir"]
+        args.checkpoint_dir
+        if args.checkpoint_dir is not None
+        else training_cfg["checkpoint_dir"]
     )
 
     log_dir = Path(
-        training_cfg["log_dir"]
+        args.log_dir
+        if args.log_dir is not None
+        else training_cfg["log_dir"]
     )
 
     checkpoint_dir.mkdir(
