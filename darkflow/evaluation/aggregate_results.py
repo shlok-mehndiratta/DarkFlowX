@@ -1,6 +1,5 @@
 """
 DarkFlow-X Consolidated Benchmark Aggregator & Archiver
-======================================================
 
 Scans all evaluation JSON files across experimental runs (Darkness, Glare,
 Saturation, Combined), extracts standard metrics, filters the official publication
@@ -24,9 +23,7 @@ from typing import Any, Dict, List, Optional
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 
-# ---------------------------------------------------------------------
 # Official Golden Benchmarks Registry
-# ---------------------------------------------------------------------
 GOLDEN_FILENAMES: Dict[str, Dict[str, Any]] = {
     # 1. Combined (The Grand Challenge: Real-world simultaneous adversity)
     "eval_test_20261114_000314.json": {

@@ -417,9 +417,7 @@ def main():
 
     args = parser.parse_args()
 
-    # ---------------------------------------------------------
     # Configuration
-    # ---------------------------------------------------------
 
     config = load_config(args.config)
     training_cfg = config["training"]
@@ -497,9 +495,7 @@ def main():
     print(f"Severities    : {args.severity if args.severity else config['dataset']['severities']}")
     print("=" * 60)
 
-    # ---------------------------------------------------------
     # Dataset
-    # ---------------------------------------------------------
 
     train_dataset = DarkFlowTrainingDataset(
         config_path=args.config,
@@ -532,15 +528,11 @@ def main():
         pin_memory=pin_memory,
     )
 
-    # ---------------------------------------------------------
     # Models
-    # ---------------------------------------------------------
 
     obs_net, flow_net = build_models(device, gate_power=gate_power)
 
-    # ---------------------------------------------------------
     # Loss
-    # ---------------------------------------------------------
 
     criterion = JointLoss(
         lambda_obs=training_cfg["lambda_obs"],
@@ -551,9 +543,7 @@ def main():
         obs_loss_type=training_cfg.get("obs_loss_type", "mse"),
     )
 
-    # ---------------------------------------------------------
     # Optimizer & Scheduler
-    # ---------------------------------------------------------
 
     parameters = (
         list(obs_net.parameters())
@@ -574,9 +564,7 @@ def main():
             eta_min=1e-6,
         )
 
-    # ---------------------------------------------------------
     # Resume
-    # ---------------------------------------------------------
 
     start_epoch = 1
 
@@ -618,9 +606,7 @@ def main():
             f"{checkpoint['epoch']}"
         )
 
-    # ---------------------------------------------------------
     # Output directories
-    # ---------------------------------------------------------
 
     checkpoint_dir = Path(
         args.checkpoint_dir
@@ -657,9 +643,7 @@ def main():
             if "val" in entry and "flow" in entry["val"]:
                 best_val_flow = min(best_val_flow, entry["val"]["flow"])
 
-    # ---------------------------------------------------------
     # Training
-    # ---------------------------------------------------------
 
     for epoch in range(
         start_epoch,
@@ -749,9 +733,7 @@ def main():
             f"  Time        : {elapsed:.1f}s"
         )
 
-        # ---------------------------------------------------------
         # Best model checkpoint
-        # ---------------------------------------------------------
         if val_metrics["flow"] < best_val_flow:
             best_val_flow = val_metrics["flow"]
             best_path = checkpoint_dir / "darkflow_best.pt"
@@ -770,9 +752,7 @@ def main():
                 f"{best_path} (Val Flow: {best_val_flow:.4f} px)"
             )
 
-        # ---------------------------------------------------------
         # Periodic checkpoint
-        # ---------------------------------------------------------
         save_every = training_cfg["save_every"]
 
         if (

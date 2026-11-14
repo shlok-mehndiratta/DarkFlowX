@@ -25,7 +25,6 @@ def read_flo(path: Path) -> np.ndarray:
     Read a Sintel .flo file.
 
     Returns
-    -------
     np.ndarray
         Flow array with shape [H, W, 2].
     """
@@ -60,7 +59,6 @@ def image_to_tensor(path: Path) -> torch.Tensor:
     Load RGB image.
 
     Returns
-    -------
     torch.Tensor
         Float tensor [3, H, W] in [0, 1].
     """

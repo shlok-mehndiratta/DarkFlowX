@@ -1,6 +1,5 @@
 """
 DarkFlow-X Model & Baseline Evaluation Suite
-===========================================
 
 Command-line interface and evaluation engine for benchmarking DarkFlow-X
 and baseline SEA-RAFT across adverse illumination splits and scenes.
@@ -50,9 +49,7 @@ from darkflow.models.observability_net import ObservabilityNet
 from darkflow.training.dataset import DarkFlowTrainingDataset
 
 
-# =====================================================================
 # Device & Config Helpers
-# =====================================================================
 
 def load_config(config_path: str | Path) -> Dict[str, Any]:
     """Load configuration from YAML file."""
@@ -143,9 +140,7 @@ def load_checkpoint_models(
     return obs_net, flow_net, checkpoint
 
 
-# =====================================================================
 # Aggregation Helpers
-# =====================================================================
 
 def aggregate_scalar_metrics(records: List[Dict[str, Any]], evaluated_model: bool, evaluated_baseline: bool) -> Dict[str, Any]:
     """Compute mean metrics over a list of per-sample records."""
@@ -250,9 +245,7 @@ def aggregate_scalar_metrics(records: List[Dict[str, Any]], evaluated_model: boo
     return summary
 
 
-# =====================================================================
 # Markdown Summary Table Formatting
-# =====================================================================
 
 def fmt_f(val: Optional[float], decimals: int = 3, unit: str = "", sign: bool = False) -> str:
     """Format float cleanly, handling NaN, inf, and sign."""
@@ -416,9 +409,7 @@ def format_summary_table(
     return "\n".join(lines)
 
 
-# =====================================================================
 # JSON Serialization
-# =====================================================================
 
 def sanitize_for_json(obj: Any) -> Any:
     """Recursively convert NumPy objects and NaNs for JSON compliance."""
@@ -441,9 +432,7 @@ def sanitize_for_json(obj: Any) -> Any:
     return obj
 
 
-# =====================================================================
 # Main Evaluation Function
-# =====================================================================
 
 def run_evaluation(
     config_path: str = "darkflow/configs/darkflow.yaml",
@@ -688,9 +677,7 @@ def run_evaluation(
     return results_data
 
 
-# =====================================================================
 # CLI Entry Point
-# =====================================================================
 
 def main() -> None:
     parser = argparse.ArgumentParser(

@@ -1,262 +1,262 @@
-# DarkFlow-X: Optical Flow Under Extreme Illumination Adversity
+# DarkFlow-X: Optical Flow Under Severe Illumination Corruptions
 
-DarkFlow-X is an observability-guided optical flow refinement and uncertainty estimation framework designed to handle severe illumination corruptions, including **extreme darkness**, **optical glare**, and **sensor saturation clipping**, as well as their **simultaneous combination**.
-
-Standard deep optical flow models (e.g., SEA-RAFT, RAFT) assume brightness constancy and clear visual gradients. Under severe adverse illumination, these models fail in two distinct ways:
-1. **Additive Deception (Glare):** Optical flare patterns and caustic rings create moving artifacts that distract correlation volumes, causing networks to track the flare rather than the underlying scene geometry.
-2. **Degenerate Voids (Darkness & Saturation):** In pitch darkness (photon noise floor) or clipped white blowout, spatial gradients flatline ($\nabla I \approx 0$). Models produce unconstrained guesses with high, uncalibrated confidence.
-
-DarkFlow-X solves this by decoupling the problem into **evidence discovery** and **boundary-conditioned inpainting**:
-* **ObservabilityNet** predicts an explicit pixel-level observability map $M_{\text{obs}}(x, y) \in [0, 1]$ from structural gradients and temporal variance.
-* **FlowRefinementNet** uses a thresholded gate $\text{gate} = \text{ReLU}((0.5 - M_{\text{obs}})/0.5)^p$ to strictly protect clean pixels ($M \ge 0.5$) from degradation, while using dilated residual convolutions (receptive field $> 125\text{ px}$) to diffuse valid motion from surrounding observable boundaries into corrupted patches.
-* **Uncertainty Calibration:** It turns a deterministic black box into an epistemic-aware system, producing up to **$2.76\times$ higher uncertainty** in corrupted regions for safety-critical downstream navigation and SLAM.
+DarkFlow-X is an observability-guided optical flow refinement and evaluation framework designed to investigate and improve optical flow performance under adverse illumination conditions. It builds on the SEA-RAFT architecture and introduces an explicit auxiliary observability estimation network alongside a threshold-gated residual flow refinement network.
 
 ---
 
-## 1. Repository Structure & File Guide
+## 1. Project Overview
+
+Standard deep optical flow architectures rely heavily on brightness constancy and clear spatial image gradients. Under extreme real-world lighting, these assumptions break down:
+* **Extreme Darkness & Photon Starvation:** When photon counts drop near the sensor read-noise floor, visual signal is overwhelmed by noise, causing spatial gradients to collapse ($\nabla I \approx 0$).
+* **Optical Glare & Lens Flares:** Moving light sources produce bright caustics and halo rings that distract correlation volumes, causing networks to track the flare rather than underlying surfaces.
+* **Sensor Saturation & Clipping:** Overexposed regions saturate at sensor ceiling values ($I = 1.0$), eliminating fine texture and local motion cues.
+* **Simultaneous Multi-Corruption:** In real-world adverse scenarios (e.g., nighttime driving with oncoming headlights), darkness, glare, and sensor clipping frequently occur together.
+
+DarkFlow-X addresses these regimes through:
+1. **Physical Corruption Modeling:** An optical-domain degradation engine applying physically ordered corruptions (gamma linearization, optical attenuation, Poisson shot noise, Gaussian read noise, optical glare caustics, and sensor saturation clipping).
+2. **Auxiliary Observability Network (`ObservabilityNet`):** A dilated residual convolutional network predicting a continuous observability map $M_{\text{obs}} \in [0, 1]$ indicating where local evidence remains reliable.
+3. **Threshold-Gated Flow Refinement (`FlowRefinementNet`):** A dilated residual CNN that diffuses motion cues from surrounding observable boundaries into corrupted regions, while using a threshold gate to protect observable pixels from unwanted degradation.
+
+---
+
+## 2. Repository Structure & File-Wise Guide
+
+The codebase is organized into modular packages under `darkflow/`, along with inference scripts in `models/` and unit tests in `tests/`:
 
 ```text
 DarkFlowX/
 │
 ├── darkflow/
-│   ├── configs/                        # YAML experiment configurations
-│   │   ├── darkflow.yaml               # Darkness corruption configuration
-│   │   ├── glare.yaml                  # Glare corruption configuration
-│   │   ├── saturation.yaml             # Saturation clipping configuration
-│   │   └── combined.yaml               # Combined multi-corruption grand challenge
+│   ├── configs/                    # YAML configuration files
+│   │   ├── darkflow.yaml           # Darkness corruption track settings
+│   │   ├── glare.yaml              # Optical glare track settings
+│   │   ├── saturation.yaml         # Sensor clipping track settings
+│   │   └── combined.yaml           # Combined multi-corruption challenge settings
 │   │
-│   ├── datasets/
-│   │   └── darkness_dataset.py         # Low-level dataset parser for corrupted pairs & .flo files
+│   ├── corruptions/                # Physics-based corruption engine
+│   │   ├── seeds.py                # Deterministic PRNG seeding via SHA-256 and PCG64
+│   │   ├── linearize.py            # sRGB <-> linear optical intensity conversion
+│   │   ├── darkness.py             # Exposure attenuation, Poisson shot & Gaussian read noise
+│   │   ├── glare.py                # Scene-attached and camera-fixed optical glare modeling
+│   │   ├── clipping.py             # Quantile-based sensor saturation clipping
+│   │   ├── combined.py             # Full physical optical pipeline combination
+│   │   ├── gt_mask.py              # Ground-truth lost evidence mask computation
+│   │   ├── flow_io.py              # Middlebury .flo format file reader/writer
+│   │   └── __init__.py             # Unified corruption API entry point
 │   │
-│   ├── features/
-│   │   ├── gradient.py                 # Sobel grayscale spatial gradient magnitude extraction
-│   │   └── localised_norm.py           # Local temporal difference norm across spatial windows
+│   ├── features/                   # Spatial and temporal feature extractors
+│   │   ├── gradient.py             # Grayscale Sobel gradient magnitude calculation
+│   │   └── localised_norm.py       # Local temporal difference norm across spatial windows
 │   │
-│   ├── models/
-│   │   ├── observability_net.py        # Dilated residual CNN predicting observability map M_obs
-│   │   └── flow_refinement_net.py      # Dilated residual flow inpainting network with threshold gate
+│   ├── models/                     # Neural network architectures
+│   │   ├── observability_net.py    # Dilated residual CNN predicting observability map M_obs
+│   │   └── flow_refinement_net.py  # Dilated residual CNN predicting gated residual delta_flow
 │   │
-│   ├── pipeline/                       # Offline precomputation scripts (disk-cached for speed)
-│   │   ├── generate_searaft.py         # Runs frozen baseline SEA-RAFT on image pairs -> saves .npy
-│   │   ├── generate_features.py        # Computes gradient & localized norm feature maps -> saves .npy
-│   │   └── prepare_targets.py          # Generates ground-truth observability targets M_obs_gt -> saves .npy
+│   ├── pipeline/                   # Offline tensor precomputation scripts
+│   │   ├── generate_searaft.py     # Precomputes baseline SEA-RAFT flow fields (.npy)
+│   │   ├── generate_features.py    # Precomputes gradient and localized norm features (.npy)
+│   │   └── prepare_targets.py      # Generates ground-truth observability targets (.npy)
 │   │
-│   ├── training/
-│   │   ├── dataset.py                  # High-throughput PyTorch Dataset loading precomputed .npy tensors
-│   │   ├── losses.py                   # Joint loss, dual-anchor flow loss, L2 delta regularization
-│   │   ├── train.py                    # 50-epoch training loop with cosine LR annealing & best checkpointing
-│   │   └── validate_data.py            # Sanity checker verifying cached tensor shapes and finite values
+│   ├── training/                   # Model training and optimization
+│   │   ├── dataset.py              # PyTorch Dataset loading precomputed offline tensors
+│   │   ├── losses.py               # Joint multi-task loss, dual-anchor flow loss, L2 reg
+│   │   ├── train.py                # Training loop with cosine LR annealing & validation tracking
+│   │   └── validate_data.py        # Sanity check verifying tensor shapes and finite values
 │   │
-│   ├── evaluation/
-│   │   ├── metrics.py                  # Decoupled metrics: EPE, KITTI Fl-all, Regional EPE, AUSE, Bootstrap CI
-│   │   ├── evaluate.py                 # Full evaluation engine for model vs baseline across splits & severities
-│   │   └── aggregate_results.py        # Aggregator compiling master reports, CSV summaries & backup archives
+│   ├── evaluation/                 # Metrics and evaluation tooling
+│   │   ├── metrics.py              # Pure NumPy/PyTorch metrics (EPE, Fl-all, AUSE, Bootstrap CI)
+│   │   ├── evaluate.py             # Evaluation CLI across splits and severity levels
+│   │   ├── aggregate_results.py    # Report aggregator and backup packager
+│   │   ├── export_visuals.py       # Colorized flow and error visualization generator
+│   │   └── export_modular_assets.py# Modular sample exporter for qualitative review
 │   │
-│   └── utils/
-│       └── flow_io.py                  # Middlebury/Sintel .flo read and write utilities
+│   ├── datasets/                   # Low-level dataset loaders
+│   │   └── darkness_dataset.py     # Raw dataset parser for paired frames and .flo files
+│   │
+│   └── utils/                      # Helper utilities
+│       └── flow_io.py              # Optical flow array I/O and conversion helpers
 │
-├── tests/
-│   ├── test_models.py                  # Unit tests for ObservabilityNet and FlowRefinementNet
-│   └── test_evaluation_metrics.py      # Numerical verification of all metric functions
+├── models/                         # Baseline inference scripts
+│   ├── infer_sea_raft.py           # Standalone SEA-RAFT single-pair inference wrapper
+│   └── run_searaft_sintel.py       # Batch inference runner for Sintel benchmark sequences
 │
-├── checkpoints/                        # Pretrained model weights (e.g. SEA-RAFT model.safetensors)
-├── experiments_archive/                # Permanent archive of models and logs across benchmark tracks
-├── results/                            # Generated evaluation JSONs and consolidated reports
-├── requirements.txt                    # Python package dependencies
-└── README.md                           # Project documentation
+├── tests/                          # Automated unit test suite
+│   ├── test_corruptions.py         # Tests for corruption engine, seeds, and masks
+│   ├── test_models.py              # Tests for architecture, zero-init, gating, and loss backward
+│   └── test_evaluation_metrics.py  # Tests for numerical correctness of evaluation metrics
+│
+├── checkpoints/                    # Directory for pretrained model weights
+├── requirements.txt                # Python dependencies
+└── README.md                       # Project documentation
 ```
 
-### Module Breakdown
+### Detailed Component Descriptions
 
-| Directory / File | Core Responsibility |
-|:---|:---|
-| `darkflow/configs/*.yaml` | Central configuration defining dataset paths, scene splits (15 train, 3 val, 5 test), severities (S1–S4), loss weights ($\lambda_{\text{obs}}, \lambda_{\text{flow}}, \lambda_{\text{reg}}$), and training hyperparameters. |
-| `darkflow/models/observability_net.py` | 4-block dilated residual network ($d \in [1, 2, 4, 8]$) predicting continuous observability $M_{\text{obs}} \in [0, 1]$. Receptive field is $\approx 45\text{ px}$. |
-| `darkflow/models/flow_refinement_net.py` | 5-block dilated residual network ($d \in [1, 2, 4, 8, 16]$) with zero-initialized residual head and threshold gate. Receptive field exceeds $125\text{ px}$, allowing long-range boundary diffusion. |
-| `darkflow/training/losses.py` | Implements the **Dual-Anchor Flow Loss**: $\mathcal{L}_{\text{flow}} = \mathcal{L}_{\text{global}} + \alpha_{\text{focus}} \cdot \mathcal{L}_{\text{focus}}$, preventing the 90% observable pixels from diluting gradients in corrupted regions, plus L2 regularization on $\Delta F$. |
-| `darkflow/pipeline/*.py` | Offline extraction pipeline. Precomputing SEA-RAFT flows, feature maps, and ground-truth targets avoids redundant forward passes during training, reducing per-epoch time to $\approx 2.5\text{--}5\text{ minutes}$. |
-| `darkflow/evaluation/metrics.py` | Pure NumPy/PyTorch evaluation module implementing mean EPE, outlier thresholds (PX-1, PX-3, PX-5), KITTI Fl-all, regional low-obs error gap ($\rho_{\text{gap}}$), AUSE sparsification curves, uncertainty contrast ($\rho_\sigma$), and paired bootstrap confidence intervals. |
-| `darkflow/evaluation/evaluate.py` | CLI benchmarking engine. Evaluates single models or runs side-by-side comparisons against baseline SEA-RAFT across splits and severities, outputting structured JSON logs and formatted Markdown tables. |
-| `darkflow/evaluation/aggregate_results.py` | Gathers all evaluation JSONs across runs, isolates authoritative golden benchmarks, produces consolidated CSV/Markdown reports, and packages compressed backup archives. |
+#### `darkflow/corruptions/` (Physical Corruption Engine)
+* **`seeds.py`**: Ensures all synthetic corruptions are deterministic and reproducible. Generates NumPy PCG64 random state instances keyed by a SHA-256 hash of `(dataset, scene, frame, family, level)`.
+* **`linearize.py`**: Converts non-linear sRGB images ($I_{\text{sRGB}} \in [0, 1]$) into linear optical space ($x = I^{2.2}$) before applying physical optics, and maps linear results back ($I = \text{clip}(x, 0, 1)^{1/2.2}$) with 8-bit quantization.
+* **`darkness.py`**: Implements optical attenuation factors $r \in \{1, 1/4, 1/16, 1/64, 1/256\}$ for levels S0 through S4, followed by Poisson photon shot noise ($K = 4000\text{ e}^-$) and additive Gaussian read noise ($\sigma_r = 3.0\text{ e}^-$).
+* **`glare.py`**: Simulates optical lens glare with Gaussian core hotspots and diffuse halos. Glare sources can be scene-attached (warped by ground-truth optical flow) or camera-fixed.
+* **`clipping.py`**: Implements sensor saturation by scaling linear intensity so that a target fraction $p \in \{0.05, 0.15, 0.30, 0.50\}$ of pixels reaches sensor saturation ceiling ($1.0$).
+* **`combined.py`**: Chains all corruption steps in physically ordered sequence: Linearize $\to$ Optical attenuation & Glare $\to$ Poisson/Gaussian sensor noise $\to$ Digital gain $\to$ Sensor clipping $\to$ De-linearize.
+* **`gt_mask.py`**: Computes ground-truth lost evidence masks for evaluation. A pixel is flagged as lost if expected SNR $< 1.0$, glare intensity exceeds 50% of the signal, or any color channel clips at $\ge 0.98$. Incorporates forward optical flow warping to account for correspondence loss.
 
----
+#### `darkflow/models/` (Model Architectures)
+* **`observability_net.py` (`ObservabilityNet`)**:
+  * Input: 2 channels (grayscale Sobel gradient magnitude and localized temporal norm).
+  * Architecture: 4 dilated residual blocks with dilation rates $[1, 2, 4, 8]$, reaching an effective receptive field of $\approx 45\text{ pixels}$.
+  * Output: Continuous observability prediction $M_{\text{obs}} \in [0, 1]$ via Sigmoid activation.
+* **`flow_refinement_net.py` (`FlowRefinementNet`)**:
+  * Input: 5 channels ($F_{\text{sea}}$, gradient magnitude, localized norm, and detached $M_{\text{obs}}$).
+  * Architecture: 5 dilated residual blocks with dilation rates $[1, 2, 4, 8, 16]$, expanding the receptive field beyond $125\text{ pixels}$ to diffuse motion from observable borders into corrupted patches.
+  * Zero-Initialization: Head convolution weights and biases are initialized to zero, guaranteeing that at initialization step 0, $\Delta F = 0$ and $F_{\text{pred}} = F_{\text{sea}}$.
+  * Threshold Gating: $\text{gate} = \text{ReLU}((\tau - M_{\text{obs}})/\tau)^p$ with $\tau = 0.5$. For observable pixels ($M_{\text{obs}} \ge 0.5$), the gate is zero, preserving baseline flow. In corrupted regions ($M_{\text{obs}} < 0.5$), the gate smoothly blends the residual correction.
 
-## 2. End-to-End Pipeline Workflow
+#### `darkflow/training/` (Training & Losses)
+* **`losses.py`**:
+  * `FlowLoss`: Computes mean end-point error (EPE) against ground truth.
+  * `ObservabilityLoss`: Computes MSE, BCE, or Smooth L1 between predicted $M_{\text{obs}}$ and target $M_{\text{obs}}^{\text{gt}}$.
+  * `JointLoss`: Combines observability loss, dual-anchor flow loss (global EPE anchor plus focused low-observability EPE), and optional L2 regularization on $\Delta F$ to prevent hallucinating motion bias in dark regions.
+* **`train.py`**:
+  * Manages the training loop with Cosine Annealing learning rate schedule, AdamW optimizer, gradient clipping, validation monitoring, and checkpoint saving.
 
-The complete DarkFlow-X lifecycle moves through four stages:
-
-```
-[Corrupted Image Pairs] ───► 1. Preprocessing Pipeline ───► [Cached Tensors (.npy)]
-                                 • generate_searaft.py           • Baseline flow (F_sea)
-                                 • generate_features.py          • Sobel gradient & local norm
-                                 • prepare_targets.py            • Ground-truth M_obs target
-                                                                          │
-                                                                          ▼
-[Evaluated Checkpoints] ◄─── 3. Evaluation Engine  ◄─── 2. Training Loop (train.py)
-  • evaluate.py                  • EPE, Fl-all, Outliers          • Joint Multi-Task Loss
-  • metrics.py                   • Low-Obs Regional Gain          • Cosine LR Annealing (1e-4 -> 1e-6)
-  • aggregate_results.py         • Bootstrap CI (p-value)         • Zero-leakage Threshold Gating
-                                 • Uncertainty Contrast (ρ_σ)     • Best-model tracking
-```
-
----
-
-## 3. Authoritative Benchmark Results
-
-All models were evaluated on the **MPI Sintel** adverse benchmark across 4 severities ($S_1\text{ to }S_4$) on both the **Validation split** (3 scenes: `alley_2`, `ambush_4`, `bamboo_1`) and the **Held-Out Test split** (5 completely unseen scenes: `cave_2`, `market_2`, `mountain_1`, `shaman_2`, `sleeping_1`).
-
-### Master Multi-Corruption Matrix
-
-| Corruption Track | Split & Condition | Samples | Baseline SEA-RAFT | DarkFlow-X | Delta ($\Delta$) | % Improvement | Low-Obs Region Δ | KITTI Fl-all Δ | Uncertainty Contrast ($\rho_\sigma$) | Scene Win Rate |
-|:---|:---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| **Combined** | **Held-Out Test (5 Unseen Scenes)** | 980 | 6.433 px | **6.319 px** | **-0.115 px** | **+1.78%** | **-0.158 px** | **-0.757%** | **1.41×** | **5/5 (100%)** |
-| **Combined** | **Validation Split (3 Scenes)** | 520 | 6.794 px | **6.671 px** | **-0.123 px** | **+1.81%** | **-0.225 px** | **-0.786%** | **1.45×** | **3/3 (100%)** |
-| **Glare** | **Held-Out Test (5 Unseen Scenes)** | 980 | 4.232 px | **4.189 px** | **-0.043 px** | **+1.01%** | **-0.123 px** | **-0.347%** | **2.14×** | **5/5 (100%)** |
-| **Glare** | **Validation Split (3 Scenes)** | 520 | 5.246 px | **5.202 px** | **-0.043 px** | **+0.83%** | **-0.126 px** | **-0.401%** | **2.06×** | **3/3 (100%)** |
-| **Saturation** | **Validation Split (S1–S4 Full)** | 520 | 3.514 px | **3.501 px** | **-0.013 px** | **+0.37%** | **-0.059 px** | +0.188% | **2.76× (Peak)** | Low-Obs Win |
-| **Saturation** | **Test Split (S1–S4 Full)** | 980 | 1.303 px | **1.315 px** | +0.012 px | Parity | +0.005 px | +0.206% | **2.62×** | Sub-pixel Parity |
-| **Saturation** | **S1–S3 In-Dist Test (Quadratic Gate)** | 735 | 1.252 px | **1.262 px** | +0.010 px | Parity | **-0.005 px** | +0.149% | **2.61×** | Low-Obs Win |
-| **Darkness** | **Validation Split (Best Parity)** | 520 | 5.712 px | **5.744 px** | +0.032 px | Parity | +0.026 px | +0.881% | **1.60×** | Parity (`bamboo_1` $+3.9\%$) |
+#### `darkflow/evaluation/` (Evaluation Suite)
+* **`metrics.py`**:
+  * Mean End-Point Error (mEPE) and per-pixel EPE maps.
+  * Outlier percentages at thresholds: PX-1, PX-3, PX-5.
+  * KITTI Fl-all outlier percentage ($E > 3.0\text{ px}$ and $E / ||F_{\text{gt}}|| > 0.05$).
+  * Regional EPE partitioned by low-observability vs. observable pixels.
+  * Area Under the Sparsification Error curve (AUSE).
+  * Paired bootstrap confidence intervals for statistical comparison.
+* **`evaluate.py`**:
+  * Evaluates checkpoints against baseline SEA-RAFT across splits and severities, logging structured JSON outputs.
 
 ---
 
-## 4. Key Scientific Findings
+## 3. Dataset Setup & Scene Splits
 
-### 1. Additive Deception vs. Degenerate Voids
-* **Glare (Active Flow Inpainting):** Moving optical flares introduce deceptive false-correlation peaks into baseline cost volumes. DarkFlow-X suppresses the flare footprint ($M < 0.5$) and inpaints boundary flow, beating SEA-RAFT across **100% of unseen test scenes** ($p = 0.0000$).
-* **Darkness & Saturation (Uncertainty Calibration):** When an entire region flatlines into pure white clipping ($RGB = 1.0$) or sensor noise floor ($RGB \approx 0.0$), visual gradients vanish ($\nabla I = 0$). Here, local motion recovery is theoretically unobservable. DarkFlow-X achieves **sub-pixel baseline parity** while delivering safety-critical **epistemic uncertainty** ($\rho_\sigma = 2.61\text{--}2.76\times$ higher in corrupted pixels).
+Experiments are based on the **MPI Sintel** dataset under clean passes, partitioned across scenes into fixed non-overlapping sets:
 
-### 2. Multi-Adversity Generalization on Combined Corruptions
-When corruptions occur simultaneously, DarkFlow-X achieves its strongest gains:
-* **$-0.115\text{ px}$ global reduction** on held-out test frames ($p = 0.0000$, CI: $[-0.135, -0.095]$).
-* **100% Win Rate across all 8 evaluated scenes** (both Val and Test).
-* **Catastrophic Outlier Reduction:** In severe $S_4$ conditions, KITTI Fl-all outliers dropped by **$5.0\%$ absolute** ($52.5\% \to 47.5\%$).
+* **Training Split (15 scenes, 666 frame pairs):**
+  `alley_1`, `ambush_2`, `ambush_5`, `ambush_6`, `ambush_7`, `bamboo_2`, `bandage_1`, `bandage_2`, `cave_4`, `market_5`, `market_6`, `shaman_3`, `sleeping_2`, `temple_2`, `temple_3`.
+  At 4 corrupted severity levels (S1–S4), this yields $666 \times 4 = \mathbf{2{,}664}$ training pairs.
+* **Validation Split (3 scenes, 130 frame pairs):**
+  `alley_2`, `ambush_4`, `bamboo_1`.
+  Yields $130 \times 4 = \mathbf{520}$ validation pairs.
+* **Held-Out Test Split (5 scenes, 245 frame pairs):**
+  `cave_2`, `market_2`, `mountain_1`, `shaman_2`, `sleeping_1`.
+  Yields $245 \times 4 = \mathbf{980}$ evaluation pairs.
+
+### Severity Levels
+* **S0**: Clean uncorrupted frames (identity).
+* **S1**: Mild degradation (attenuation $1/4$, 1 glare source, 5% clipped).
+* **S2**: Moderate degradation (attenuation $1/16$, 2 glare sources, 15% clipped).
+* **S3**: Severe degradation (attenuation $1/64$, 3 glare sources, 30% clipped).
+* **S4**: Extreme degradation (attenuation $1/256$, 4 glare sources, 50% clipped).
 
 ---
 
-## 5. Getting Started & Reproducing Experiments
+## 4. Workflow & Usage
 
-### Installation
+### 1. Installation
 
 ```bash
-# 1. Clone repository
-git clone -b Full-Pipeline https://github.com/shlok-mehndiratta/DarkFlowX.git
+# Clone the repository
+git clone https://github.com/shlok-mehndiratta/DarkFlowX.git
 cd DarkFlowX
 
-# 2. Set up virtual environment
+# Set up virtual environment
 python3 -m venv venv
 source venv/bin/activate
 
-# 3. Install dependencies
+# Install dependencies
 pip install -r requirements.txt
 ```
 
-### Pretrained Baseline Setup
-Download the SEA-RAFT Spring checkpoint and place it under:
-```text
-checkpoints/sea_raft_spring_M/model.safetensors
-```
+### 2. Offline Feature Precomputation
 
-### Data Layout
-Corrupted image pairs should be organized by regime and severity:
-```text
-data/corrupted_pairs/
-├── darkness/     [S1, S2, S3, S4]
-├── glare/        [S1, S2, S3, S4]
-├── saturation/   [S1, S2, S3, S4]
-└── combined/     [S1, S2, S3, S4]
-```
-
----
-
-## 6. Running the Pipeline
-
-### Step 1: Precompute Offline Tensors
-Run precomputation for your target regime (e.g. `combined.yaml`, `glare.yaml`, `saturation.yaml`, or `darkflow.yaml`):
+To accelerate training, features and baseline flows are precomputed once and cached as `.npy` arrays on disk:
 
 ```bash
-# 1. Extract baseline SEA-RAFT flows
-python -m darkflow.pipeline.generate_searaft --config darkflow/configs/combined.yaml --split all
+# Precompute baseline SEA-RAFT flow fields
+python3 -m darkflow.pipeline.generate_searaft --config darkflow/configs/combined.yaml --split all
 
-# 2. Extract Sobel gradient and localized norm features
-python -m darkflow.pipeline.generate_features --config darkflow/configs/combined.yaml --split all
+# Precompute spatial gradient and localized norm features
+python3 -m darkflow.pipeline.generate_features --config darkflow/configs/combined.yaml --split all
 
-# 3. Generate ground-truth observability targets
-python -m darkflow.pipeline.prepare_targets --config darkflow/configs/combined.yaml --split all
+# Generate ground-truth observability targets
+python3 -m darkflow.pipeline.prepare_targets --config darkflow/configs/combined.yaml --split all
 ```
 
-### Step 2: Establish SEA-RAFT Baseline Metrics
+Verify cached data consistency prior to training:
 ```bash
-python -m darkflow.evaluation.evaluate \
-    --config darkflow/configs/combined.yaml \
-    --split val \
-    --severity S1 S2 S3 S4 \
-    --baseline-only \
-    --device cuda
+python3 -m darkflow.training.validate_data --config darkflow/configs/combined.yaml --split train
 ```
 
-### Step 3: Train DarkFlow-X
+### 3. Model Training
+
+Train the ObservabilityNet and FlowRefinementNet jointly:
+
 ```bash
-python -m darkflow.training.train \
+python3 -m darkflow.training.train \
     --config darkflow/configs/combined.yaml \
     --batch-size 8 \
-    --num-workers 8 \
+    --num-workers 4 \
     --epochs 50 \
-    --save-latest-only \
     --device cuda
 ```
 
-### Step 4: Evaluate the Trained Model
+To configure gate behavior (e.g. quadratic gate $p = 2.0$ for stricter protection):
 ```bash
-# Evaluate on Validation split
-python -m darkflow.evaluation.evaluate \
+python3 -m darkflow.training.train \
     --config darkflow/configs/combined.yaml \
-    --checkpoint training/checkpoints_combined/darkflow_best.pt \
+    --gate-power 2.0 \
+    --batch-size 8 \
+    --epochs 50 \
+    --device cuda
+```
+
+### 4. Evaluation
+
+Evaluate a trained checkpoint against the baseline across validation or test splits:
+
+```bash
+# Evaluate on validation split
+python3 -m darkflow.evaluation.evaluate \
+    --config darkflow/configs/combined.yaml \
+    --checkpoint checkpoints/darkflow_best.pt \
     --split val \
     --severity S1 S2 S3 S4 \
     --baseline-searaft \
-    --batch-size 8 \
     --device cuda
 
-# Evaluate on Held-Out Test split (Unseen Scenes)
-python -m darkflow.evaluation.evaluate \
+# Evaluate on held-out test split
+python3 -m darkflow.evaluation.evaluate \
     --config darkflow/configs/combined.yaml \
-    --checkpoint training/checkpoints_combined/darkflow_best.pt \
+    --checkpoint checkpoints/darkflow_best.pt \
     --split test \
     --severity S1 S2 S3 S4 \
     --baseline-searaft \
-    --batch-size 8 \
     --device cuda
 ```
 
-### Step 5: Consolidate & Archive All Benchmarks
-To parse all evaluation runs, isolate the golden publication benchmarks, generate summary tables, and create a single compressed backup:
+### 5. Running Automated Unit Tests
+
+Run the complete test suite to verify the corruption engine, model architectures, gating contracts, and metric formulations:
 
 ```bash
-python -m darkflow.evaluation.aggregate_results --create-backup
+pytest tests/ -v
 ```
 
-Outputs will be saved in:
-* `results/official_benchmarks/` — Filtered authoritative JSON files.
-* `results/consolidated/official_publication_report.md` — Consolidated Markdown summary report.
-* `results/consolidated/official_publication_summary.csv` — CSV summary for Excel/plotting.
-* `results/consolidated/darkflow_benchmarks_backup_<timestamp>.tar.gz` — Standalone compressed backup.
+All 46 unit tests cover:
+* Deterministic seeding and range preservation in corruptions.
+* Mathematical zero-initialization guarantee of residual refinement.
+* Observability threshold gating and gradient detachment.
+* Loss backward pass and parameter gradient isolation.
+* Numerical correctness of optical flow and uncertainty metrics.
 
 ---
 
-## 7. Testing & Quality Assurance
+## 5. Acknowledgements
 
-Run the test suite to verify metric calculations and model architectures:
-
-```bash
-# Test numerical evaluation metrics
-pytest tests/test_evaluation_metrics.py
-
-# Test network forward passes and shape handling
-pytest tests/test_models.py
-```
-
----
-
-## License & Acknowledgements
-This project is built upon the foundational optical flow architecture of **SEA-RAFT** (NeurIPS 2024 / Spring). We thank the authors for releasing their model checkpoints and core implementations.
+This research builds upon the foundational architecture of **SEA-RAFT** (Wang et al., ECCV 2024 / Spring). We thank the authors for open-sourcing their model weights and codebase.

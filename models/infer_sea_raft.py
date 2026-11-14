@@ -9,9 +9,7 @@ import torch.nn.functional as F
 import safetensors.torch
 
 
-# ============================================================
 # Paths
-# ============================================================
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
@@ -33,9 +31,7 @@ DEFAULT_CHECKPOINT = (
 )
 
 
-# ============================================================
 # Import SEA-RAFT
-# ============================================================
 
 if not SEA_RAFT_CORE.is_dir():
     raise FileNotFoundError(
@@ -48,9 +44,7 @@ if str(SEA_RAFT_CORE) not in sys.path:
 from raft import RAFT
 
 
-# ============================================================
 # Helpers
-# ============================================================
 
 class RAFTArgs(dict):
     """
@@ -329,9 +323,7 @@ def compute_uncertainty(info, args):
     return uncertainty[:, 0]
 
 
-# ============================================================
 # Main inference function
-# ============================================================
 
 @torch.inference_mode()
 def run_inference(
@@ -390,9 +382,7 @@ def run_inference(
         f"Running SEA-RAFT on {device}..."
     )
 
-    # --------------------------------------------------------
     # Forward pass
-    # --------------------------------------------------------
 
     result = model(
         image1,
@@ -416,9 +406,7 @@ def run_inference(
     else:
         info = info_predictions
 
-    # --------------------------------------------------------
     # Remove padding
-    # --------------------------------------------------------
 
     flow = flow[
         :,
@@ -434,18 +422,14 @@ def run_inference(
         :original_w
     ]
 
-    # --------------------------------------------------------
     # Convert uncertainty
-    # --------------------------------------------------------
 
     uncertainty = compute_uncertainty(
         info,
         args
     )
 
-    # --------------------------------------------------------
     # CPU / NumPy
-    # --------------------------------------------------------
 
     flow = (
         flow[0]
@@ -461,9 +445,7 @@ def run_inference(
         .numpy()
     )
 
-    # --------------------------------------------------------
     # Validation
-    # --------------------------------------------------------
 
     expected_flow_shape = (
         2,
@@ -505,9 +487,7 @@ def run_inference(
     }
 
 
-# ============================================================
 # CLI
-# ============================================================
 
 if __name__ == "__main__":
 
@@ -556,9 +536,7 @@ if __name__ == "__main__":
     )
 
     print()
-    print("========================================")
-    print("SEA-RAFT INFERENCE SUCCESS")
-    print("========================================")
+    print("SEA-RAFT INFERENCE SUCCESS:")
 
     print(
         "Flow shape       :",

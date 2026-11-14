@@ -1,6 +1,5 @@
 """
 DarkFlow-X Evaluation Framework
-===============================
 
 Modular, research-grade evaluation and benchmarking suite.
 """

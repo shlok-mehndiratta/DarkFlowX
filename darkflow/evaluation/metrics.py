@@ -1,6 +1,5 @@
 """
 DarkFlow-X Evaluation Metrics
-=============================
 
 Research-grade, pure, decoupled optical-flow and observability evaluation
 metrics supporting both PyTorch tensors and NumPy arrays.
@@ -51,9 +50,7 @@ def trapezoid_integral(y: np.ndarray, x: np.ndarray) -> float:
 
 
 
-# =====================================================================
 # Result Containers
-# =====================================================================
 
 class EPEResult(NamedTuple):
     """Container for EPE results allowing tuple unpacking and attribute access."""
@@ -103,9 +100,7 @@ class AUSEResult(dict):
         return np.asarray(self["oracle_curve"])
 
 
-# =====================================================================
 # Tensor / Array Conversion and Normalization Helpers
-# =====================================================================
 
 def to_numpy(x: Union[torch.Tensor, np.ndarray, float, int]) -> np.ndarray:
     """Convert PyTorch Tensor or numeric input to a NumPy array (preserving bool dtype)."""
@@ -198,9 +193,7 @@ def normalize_map_shape(
     )
 
 
-# =====================================================================
 # 1. Endpoint Error (EPE)
-# =====================================================================
 
 def compute_epe(
     pred_flow: Union[torch.Tensor, np.ndarray],
@@ -245,9 +238,7 @@ def compute_epe(
     return EPEResult(epe_map=epe_map, mean_epe=mean_epe)
 
 
-# =====================================================================
 # 2. Outlier Rates (PX-1, PX-3, PX-5)
-# =====================================================================
 
 def compute_outlier_rates(
     pred_flow: Union[torch.Tensor, np.ndarray],
@@ -301,9 +292,7 @@ def compute_outlier_rates(
     return outcomes
 
 
-# =====================================================================
 # 3. KITTI Fl-all Metric
-# =====================================================================
 
 def compute_kitti_fl_all(
     pred_flow: Union[torch.Tensor, np.ndarray],
@@ -349,9 +338,7 @@ def compute_kitti_fl_all(
     return fl_all
 
 
-# =====================================================================
 # 4. Regional EPE & Observability Error Gap
-# =====================================================================
 
 def compute_regional_epe(
     pred_flow: Union[torch.Tensor, np.ndarray],
@@ -434,9 +421,7 @@ def compute_regional_epe(
     }
 
 
-# =====================================================================
 # 5. Observability Map Verification Metrics
-# =====================================================================
 
 def compute_observability_metrics(
     pred_m_obs: Union[torch.Tensor, np.ndarray],
@@ -616,9 +601,7 @@ def compute_observability_metrics(
     }
 
 
-# =====================================================================
 # 6. Area Under Sparsification Error (AUSE)
-# =====================================================================
 
 def compute_ause(
     pred_flow: Union[torch.Tensor, np.ndarray],
@@ -737,9 +720,7 @@ def compute_ause(
     })
 
 
-# =====================================================================
 # 7. Uncertainty Contrast Ratio (rho_sigma)
-# =====================================================================
 
 def compute_uncertainty_contrast(
     uncertainty: Union[torch.Tensor, np.ndarray],
@@ -809,9 +790,7 @@ def compute_uncertainty_contrast(
     }
 
 
-# =====================================================================
 # 8. Paired Bootstrap Confidence Interval
-# =====================================================================
 
 def paired_bootstrap_ci(
     errors_model: Union[torch.Tensor, np.ndarray, List[float]],

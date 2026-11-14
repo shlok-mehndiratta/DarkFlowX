@@ -20,7 +20,6 @@ def localised_norm(
             sqrt(mean_{local window}(D^2))
 
     Parameters
-    ----------
     image1, image2:
         [C,H,W] or [B,C,H,W], expected in [0,1].
 
@@ -28,7 +27,6 @@ def localised_norm(
         Size of the local averaging window.
 
     Returns
-    -------
     torch.Tensor
         [1,H,W] or [B,1,H,W].
     """

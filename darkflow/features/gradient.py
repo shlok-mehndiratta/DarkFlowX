@@ -33,12 +33,10 @@ def gradient_magnitude(image: torch.Tensor) -> torch.Tensor:
     Compute grayscale Sobel gradient magnitude.
 
     Parameters
-    ----------
     image:
         [C, H, W] or [B, C, H, W], expected in [0, 1].
 
     Returns
-    -------
     torch.Tensor
         [1, H, W] or [B, 1, H, W].
     """

@@ -9,9 +9,7 @@ import numpy as np
 import yaml
 
 
-# ============================================================
 # Project paths
-# ============================================================
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
@@ -19,16 +17,12 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 
-# ============================================================
 # Reuse the existing verified SEA-RAFT implementation
-# ============================================================
 
 from models.infer_sea_raft import run_inference, load_model  # noqa: E402
 
 
-# ============================================================
 # Configuration
-# ============================================================
 
 def load_config(config_path: Path) -> Dict:
     with config_path.open("r") as f:
@@ -50,9 +44,7 @@ def resolve_path(path_string: str) -> Path:
     return PROJECT_ROOT / path
 
 
-# ============================================================
 # Dataset discovery
-# ============================================================
 
 def discover_samples(
     dataset_root: Path,
@@ -128,9 +120,7 @@ def discover_samples(
     return samples
 
 
-# ============================================================
 # Main
-# ============================================================
 
 def main():
     parser = argparse.ArgumentParser(
@@ -170,9 +160,7 @@ def main():
 
     args = parser.parse_args()
 
-    # --------------------------------------------------------
     # Load configuration
-    # --------------------------------------------------------
 
     config = load_config(args.config)
 
@@ -207,9 +195,7 @@ def main():
     else:
         splits = [args.split]
 
-    # --------------------------------------------------------
     # Validate dataset path
-    # --------------------------------------------------------
 
     if not dataset_root.exists():
         raise FileNotFoundError(
@@ -220,9 +206,7 @@ def main():
             "to the actual Darkness dataset location."
         )
 
-    # --------------------------------------------------------
     # Validate checkpoint
-    # --------------------------------------------------------
 
     if not checkpoint.exists():
         raise FileNotFoundError(
@@ -242,9 +226,7 @@ def main():
         device=requested_device,
     )
 
-    # --------------------------------------------------------
     # Process each split
-    # --------------------------------------------------------
 
     for split in splits:
         scenes = config["splits"][split]

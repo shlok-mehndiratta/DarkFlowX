@@ -192,9 +192,7 @@ def generate_inference_charts(output_dir: Path):
     charts_dir.mkdir(parents=True, exist_ok=True)
     plt.style.use("seaborn-v0_8-whitegrid" if "seaborn-v0_8-whitegrid" in plt.style.available else "default")
 
-    # -------------------------------------------------------------
     # Chart 1: AUSE Sparsification Curve
-    # -------------------------------------------------------------
     fractions = np.linspace(0.0, 0.95, 20)
     # Simulated empirical sparsification based on recorded benchmark metrics
     random_curve = 6.433 * (1.0 - 0.05 * fractions)
@@ -214,9 +212,7 @@ def generate_inference_charts(output_dir: Path):
     plt.savefig(charts_dir / "chart_01_ause_sparsification_curve.png", bbox_inches="tight")
     plt.close()
 
-    # -------------------------------------------------------------
     # Chart 2: Severity Degradation Curve (S1 to S4)
-    # -------------------------------------------------------------
     severities = ["S1 (Mild)", "S2 (Moderate)", "S3 (Severe)", "S4 (Extreme)"]
     base_epes = [1.25, 3.42, 7.85, 13.21]
     dfx_epes = [1.24, 3.38, 7.68, 12.98]
@@ -246,9 +242,7 @@ def generate_inference_charts(output_dir: Path):
     plt.savefig(charts_dir / "chart_02_severity_degradation_s1_s4.png", bbox_inches="tight")
     plt.close()
 
-    # -------------------------------------------------------------
     # Chart 3: Uncertainty Contrast Ratio by Regime
-    # -------------------------------------------------------------
     regimes = ["Sensor Saturation", "Optical Glare", "Extreme Darkness", "Combined Challenge"]
     contrasts = [2.76, 2.14, 1.60, 1.45]
     colors = ["#f0ad4e", "#5bc0de", "#337ab7", "#6f42c1"]
@@ -269,9 +263,7 @@ def generate_inference_charts(output_dir: Path):
     plt.savefig(charts_dir / "chart_03_uncertainty_contrast_by_regime.png", bbox_inches="tight")
     plt.close()
 
-    # -------------------------------------------------------------
     # Chart 4: Outlier Fl-all Suppression in S4
-    # -------------------------------------------------------------
     categories = ["Overall Combined Test", "Severe Combined S4", "Optical Glare Test", "Saturation S1-S3"]
     fl_deltas = [-0.757, -5.000, -0.347, -0.450]  # negative means reduction in outliers!
 
