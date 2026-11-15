@@ -1,0 +1,19 @@
+flowchart LR
+    subgraph P1["Person 1 (Data & Corruptions)"]
+        A1["configs/split.yaml"] --> A2["corruption/ engine (S0-S4)"]
+        A2 --> A3["Generate frozen val set (30 pairs)"]
+    end
+
+    subgraph P2["Person 2 (Environment & Backbones)"]
+        B1["Setup venv & dependencies"] --> B2["Download TartanAir ckpts"]
+        B2 --> B3["models/infer_baseline.py"]
+    end
+
+    subgraph P3["Person 3 (Metrics & Evaluation)"]
+        C1["metrics/ (EPE, Fl, SNR)"] --> C2["baselines/clahe.py"]
+        C2 --> C3["evaluate_calibration.py"]
+    end
+
+    A3 --> Collab["<b>DAY 3 SYNC: GATE G1</b><br>Run P3's eval harness on P1's val set using P2's model wrapper"]
+    B3 --> Collab
+    C3 --> Collab

@@ -26,7 +26,3 @@ checkpoints/
 *.tmp
 *.log
 
-# Local notes & presentation markdown
-*presentation*.md
-PRESENTATION_CONTENT_MASTER.md
-DarkFlow-X_v2_Changes.md

@@ -1,0 +1,21 @@
+flowchart TD
+    subgraph P1["Person 1 (Data & Masks)"]
+        D1["Build PyTorch Training Dataset<br>(50% clean / 50% corrupted)"] --> D2["Implement gt_mask.py<br>(Ground-truth lost-evidence mask)"]
+        D2 --> D3["Precompute val masks in data/val_masks/"]
+    end
+
+    subgraph P2["Person 2 (Train A0 & Build Model)"]
+        M1["Train A0 (Adverse SEA-RAFT, 4k steps)<br>Save checkpoints/A0_baseline.pth"] --> M2["Implement representation/<br>(I_norm, damped gradients, M)"]
+        M2 --> M3["Implement models/darkflowx.py<br>(Zero-init fusion + MoL hook)"]
+    end
+
+    subgraph P3["Person 3 (A0 Eval & AUSE)"]
+        E1["Upgrade metrics/regions.py<br>(Overall, Observable, Low-Obs)"] --> E2["Evaluate A0 vs B2<br>(Gate G2 Verification)"]
+        E2 --> E3["Build metrics/ause.py<br>(Sparsification curves & AUSE)"]
+    end
+
+    D1 --> M1
+    M1 --> E2
+    D3 --> E2
+    M3 --> Sync["<b>DAY 7 SYNC: GATE G2 & STEP-0 CHECK</b><br>• Verify A0 beats B2 on corrupted scenes<br>• Verify DarkFlow-X Step-0 output matches A0 exactly"]
+    E2 --> Sync

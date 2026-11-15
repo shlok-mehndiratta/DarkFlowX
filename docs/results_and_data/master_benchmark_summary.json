@@ -1,0 +1,2822 @@
+[
+  {
+    "file": "/home/shlok_raman/darkflowx/DarkFlowX/results/darkflow/evaluations/eval_val_20261110_183533.json",
+    "filename": "eval_val_20261110_183533.json",
+    "is_golden": false,
+    "benchmark_label": "Historical / Intermediate Check",
+    "benchmark_order": 999,
+    "regime": "darkness",
+    "split": "val",
+    "timestamp": "20261110_183533",
+    "severities": [
+      "S1",
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "samples": 520,
+    "evaluated_model": 1,
+    "checkpoint": "training/checkpoints/darkflow_epoch_050.pt",
+    "config": "darkflow/configs/darkflow.yaml",
+    "metrics": {
+      "mean_epe_base": 5.71223028577291,
+      "mean_epe_model": 8.034143322247726,
+      "delta_mean_epe": 2.3219130364748155,
+      "pct_imp_mean_epe": -40.64809925919579,
+      "fl_all_base": 14.504196393128087,
+      "fl_all_model": 44.45485784709663,
+      "delta_fl_all": 29.950661453968547,
+      "epe_low_obs_base": NaN,
+      "epe_low_obs_model": NaN,
+      "delta_epe_low_obs": 1.2669519277719345,
+      "epe_obs_base": NaN,
+      "epe_obs_model": NaN,
+      "delta_epe_obs": NaN,
+      "bootstrap_ci": [
+        2.133612406253815,
+        2.5200360298156737
+      ],
+      "p_value": 0.0,
+      "roc_auc": NaN,
+      "pr_auc": NaN,
+      "optimal_f1": NaN,
+      "mse_obs": NaN,
+      "ause": 2.98395508986253,
+      "uncertainty_contrast": NaN,
+      "total_scenes": 3,
+      "won_scenes": 0,
+      "scene_win_rate": 0.0
+    },
+    "by_scene": {
+      "alley_2": {
+        "baseline_epe": 0.7848116344943339,
+        "model_epe": 3.599590516820246,
+        "delta_epe": 2.814778882325912,
+        "pct_imp": -358.6566200868718,
+        "win": false
+      },
+      "ambush_4": {
+        "baseline_epe": 20.935190368443727,
+        "model_epe": 25.049190890043974,
+        "delta_epe": 4.114000521600246,
+        "pct_imp": -19.651125445706043,
+        "win": false
+      },
+      "bamboo_1": {
+        "baseline_epe": 0.6981239851031985,
+        "model_epe": 1.3568283282980627,
+        "delta_epe": 0.6587043431948642,
+        "pct_imp": -94.3534898170692,
+        "win": false
+      }
+    }
+  },
+  {
+    "file": "/home/shlok_raman/darkflowx/DarkFlowX/results/darkflow/evaluations/eval_val_20261110_234251.json",
+    "filename": "eval_val_20261110_234251.json",
+    "is_golden": false,
+    "benchmark_label": "Historical / Intermediate Check",
+    "benchmark_order": 999,
+    "regime": "darkness",
+    "split": "val",
+    "timestamp": "20261110_234251",
+    "severities": [
+      "S1",
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "samples": 520,
+    "evaluated_model": 1,
+    "checkpoint": "training/checkpoints/darkflow_epoch_005.pt",
+    "config": "darkflow/configs/darkflow.yaml",
+    "metrics": {
+      "mean_epe_base": 5.71223028577291,
+      "mean_epe_model": 5.834846477382458,
+      "delta_mean_epe": 0.12261619160954762,
+      "pct_imp_mean_epe": -2.1465554691473137,
+      "fl_all_base": 14.504196393128087,
+      "fl_all_model": 16.967998711929912,
+      "delta_fl_all": 2.463802318801825,
+      "epe_low_obs_base": NaN,
+      "epe_low_obs_model": NaN,
+      "delta_epe_low_obs": 0.105737506884795,
+      "epe_obs_base": NaN,
+      "epe_obs_model": NaN,
+      "delta_epe_obs": NaN,
+      "bootstrap_ci": [
+        0.09001384340226651,
+        0.1577219109982252
+      ],
+      "p_value": 0.0,
+      "roc_auc": NaN,
+      "pr_auc": NaN,
+      "optimal_f1": NaN,
+      "mse_obs": NaN,
+      "ause": 2.5014732426784647,
+      "uncertainty_contrast": NaN,
+      "total_scenes": 3,
+      "won_scenes": 1,
+      "scene_win_rate": 33.33333333333333
+    },
+    "by_scene": {
+      "alley_2": {
+        "baseline_epe": 0.7848116344943339,
+        "model_epe": 1.0225598447937139,
+        "delta_epe": 0.23774821029937998,
+        "pct_imp": -30.293665365010135,
+        "win": false
+      },
+      "ambush_4": {
+        "baseline_epe": 20.935190368443727,
+        "model_epe": 21.07838336005807,
+        "delta_epe": 0.14319299161434174,
+        "pct_imp": -0.6839822762260669,
+        "win": false
+      },
+      "bamboo_1": {
+        "baseline_epe": 0.6981239851031985,
+        "model_epe": 0.6921702478157015,
+        "delta_epe": -0.005953737287497041,
+        "pct_imp": 0.8528194725492698,
+        "win": true
+      }
+    }
+  },
+  {
+    "file": "/home/shlok_raman/darkflowx/DarkFlowX/results/darkflow/evaluations/eval_val_20261110_235949.json",
+    "filename": "eval_val_20261110_235949.json",
+    "is_golden": false,
+    "benchmark_label": "Historical / Intermediate Check",
+    "benchmark_order": 999,
+    "regime": "darkness",
+    "split": "val",
+    "timestamp": "20261110_235949",
+    "severities": [
+      "S1",
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "samples": 520,
+    "evaluated_model": 1,
+    "checkpoint": "training/checkpoints/darkflow_epoch_010.pt",
+    "config": "darkflow/configs/darkflow.yaml",
+    "metrics": {
+      "mean_epe_base": 5.71223028577291,
+      "mean_epe_model": 5.94379825584877,
+      "delta_mean_epe": 0.23156797007585972,
+      "pct_imp_mean_epe": -4.0538976632754355,
+      "fl_all_base": 14.504196393128087,
+      "fl_all_model": 19.212023210761068,
+      "delta_fl_all": 4.707826817632981,
+      "epe_low_obs_base": NaN,
+      "epe_low_obs_model": NaN,
+      "delta_epe_low_obs": 0.14678846139174162,
+      "epe_obs_base": NaN,
+      "epe_obs_model": NaN,
+      "delta_epe_obs": NaN,
+      "bootstrap_ci": [
+        0.17454501166939734,
+        0.2919143758714199
+      ],
+      "p_value": 0.0,
+      "roc_auc": NaN,
+      "pr_auc": NaN,
+      "optimal_f1": NaN,
+      "mse_obs": NaN,
+      "ause": 2.415191634106808,
+      "uncertainty_contrast": NaN,
+      "total_scenes": 3,
+      "won_scenes": 1,
+      "scene_win_rate": 33.33333333333333
+    },
+    "by_scene": {
+      "alley_2": {
+        "baseline_epe": 0.7848116344943339,
+        "model_epe": 1.2883713454844392,
+        "delta_epe": 0.5035597109901053,
+        "pct_imp": -64.16313021589653,
+        "win": false
+      },
+      "ambush_4": {
+        "baseline_epe": 20.935190368443727,
+        "model_epe": 21.13500228524208,
+        "delta_epe": 0.1998119167983532,
+        "pct_imp": -0.9544308567622867,
+        "win": false
+      },
+      "bamboo_1": {
+        "baseline_epe": 0.6981239851031985,
+        "model_epe": 0.6784388613031835,
+        "delta_epe": -0.01968512380001497,
+        "pct_imp": 2.81971744562036,
+        "win": true
+      }
+    }
+  },
+  {
+    "file": "/home/shlok_raman/darkflowx/DarkFlowX/results/darkflow/evaluations/eval_val_20261111_012103.json",
+    "filename": "eval_val_20261111_012103.json",
+    "is_golden": false,
+    "benchmark_label": "Historical / Intermediate Check",
+    "benchmark_order": 999,
+    "regime": "darkness",
+    "split": "val",
+    "timestamp": "20261111_012103",
+    "severities": [
+      "S1",
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "samples": 520,
+    "evaluated_model": 1,
+    "checkpoint": "training/checkpoints/darkflow_epoch_005.pt",
+    "config": "darkflow/configs/darkflow.yaml",
+    "metrics": {
+      "mean_epe_base": 5.71223028577291,
+      "mean_epe_model": 6.282575676561549,
+      "delta_mean_epe": 0.5703453907886384,
+      "pct_imp_mean_epe": -9.984635812200386,
+      "fl_all_base": 14.504196393128087,
+      "fl_all_model": 22.50320509948946,
+      "delta_fl_all": 7.999008706361373,
+      "epe_low_obs_base": NaN,
+      "epe_low_obs_model": NaN,
+      "delta_epe_low_obs": 0.22268781478588373,
+      "epe_obs_base": NaN,
+      "epe_obs_model": NaN,
+      "delta_epe_obs": NaN,
+      "bootstrap_ci": [
+        0.4870371602475643,
+        0.6583113461732863
+      ],
+      "p_value": 0.0,
+      "roc_auc": NaN,
+      "pr_auc": NaN,
+      "optimal_f1": NaN,
+      "mse_obs": NaN,
+      "ause": 2.511648748564319,
+      "uncertainty_contrast": NaN,
+      "total_scenes": 3,
+      "won_scenes": 0,
+      "scene_win_rate": 0.0
+    },
+    "by_scene": {
+      "alley_2": {
+        "baseline_epe": 0.7848116344943339,
+        "model_epe": 1.6070440576544829,
+        "delta_epe": 0.822232423160149,
+        "pct_imp": -104.7681235880156,
+        "win": false
+      },
+      "ambush_4": {
+        "baseline_epe": 20.935190368443727,
+        "model_epe": 21.886713981628418,
+        "delta_epe": 0.9515236131846905,
+        "pct_imp": -4.545091763860682,
+        "win": false
+      },
+      "bamboo_1": {
+        "baseline_epe": 0.6981239851031985,
+        "model_epe": 0.7676496268535147,
+        "delta_epe": 0.06952564175031617,
+        "pct_imp": -9.958924665801119,
+        "win": false
+      }
+    }
+  },
+  {
+    "file": "/home/shlok_raman/darkflowx/DarkFlowX/results/darkflow/evaluations/eval_val_20261111_012842.json",
+    "filename": "eval_val_20261111_012842.json",
+    "is_golden": false,
+    "benchmark_label": "Historical / Intermediate Check",
+    "benchmark_order": 999,
+    "regime": "darkness",
+    "split": "val",
+    "timestamp": "20261111_012842",
+    "severities": [
+      "S1",
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "samples": 520,
+    "evaluated_model": 1,
+    "checkpoint": "training/checkpoints/darkflow_epoch_010.pt",
+    "config": "darkflow/configs/darkflow.yaml",
+    "metrics": {
+      "mean_epe_base": 5.71223028577291,
+      "mean_epe_model": 6.0905144016043495,
+      "delta_mean_epe": 0.3782841158314394,
+      "pct_imp_mean_epe": -6.6223540877476115,
+      "fl_all_base": 14.504196393128087,
+      "fl_all_model": 19.91511030607688,
+      "delta_fl_all": 5.410913912948793,
+      "epe_low_obs_base": NaN,
+      "epe_low_obs_model": NaN,
+      "delta_epe_low_obs": 0.19321313821352426,
+      "epe_obs_base": NaN,
+      "epe_obs_model": NaN,
+      "delta_epe_obs": NaN,
+      "bootstrap_ci": [
+        0.3200449213385582,
+        0.44451732560992235
+      ],
+      "p_value": 0.0,
+      "roc_auc": NaN,
+      "pr_auc": NaN,
+      "optimal_f1": NaN,
+      "mse_obs": NaN,
+      "ause": 2.5713679974719597,
+      "uncertainty_contrast": NaN,
+      "total_scenes": 3,
+      "won_scenes": 0,
+      "scene_win_rate": 0.0
+    },
+    "by_scene": {
+      "alley_2": {
+        "baseline_epe": 0.7848116344943339,
+        "model_epe": 1.3286627280925,
+        "delta_epe": 0.5438510935981662,
+        "pct_imp": -69.29702232925965,
+        "win": false
+      },
+      "ambush_4": {
+        "baseline_epe": 20.935190368443727,
+        "model_epe": 21.48341386951506,
+        "delta_epe": 0.5482235010713339,
+        "pct_imp": -2.618669768093862,
+        "win": false
+      },
+      "bamboo_1": {
+        "baseline_epe": 0.6981239851031985,
+        "model_epe": 0.7998603001541021,
+        "delta_epe": 0.10173631505090364,
+        "pct_imp": -14.572814746633394,
+        "win": false
+      }
+    }
+  },
+  {
+    "file": "/home/shlok_raman/darkflowx/DarkFlowX/results/darkflow/evaluations/eval_val_20261111_015430.json",
+    "filename": "eval_val_20261111_015430.json",
+    "is_golden": false,
+    "benchmark_label": "Historical / Intermediate Check",
+    "benchmark_order": 999,
+    "regime": "darkness",
+    "split": "val",
+    "timestamp": "20261111_015430",
+    "severities": [
+      "S1",
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "samples": 520,
+    "evaluated_model": 1,
+    "checkpoint": "training/checkpoints/darkflow_epoch_015.pt",
+    "config": "darkflow/configs/darkflow.yaml",
+    "metrics": {
+      "mean_epe_base": 5.71223028577291,
+      "mean_epe_model": 6.190710286566844,
+      "delta_mean_epe": 0.47848000079393405,
+      "pct_imp_mean_epe": -8.376413009567452,
+      "fl_all_base": 14.504196393128087,
+      "fl_all_model": 21.279496736062104,
+      "delta_fl_all": 6.775300342934017,
+      "epe_low_obs_base": NaN,
+      "epe_low_obs_model": NaN,
+      "delta_epe_low_obs": 0.24719976920347797,
+      "epe_obs_base": NaN,
+      "epe_obs_model": NaN,
+      "delta_epe_obs": NaN,
+      "bootstrap_ci": [
+        0.39363406747579577,
+        0.5712195426225658
+      ],
+      "p_value": 0.0,
+      "roc_auc": NaN,
+      "pr_auc": NaN,
+      "optimal_f1": NaN,
+      "mse_obs": NaN,
+      "ause": 2.6116658268997877,
+      "uncertainty_contrast": NaN,
+      "total_scenes": 3,
+      "won_scenes": 0,
+      "scene_win_rate": 0.0
+    },
+    "by_scene": {
+      "alley_2": {
+        "baseline_epe": 0.7848116344943339,
+        "model_epe": 1.3348593937651234,
+        "delta_epe": 0.5500477592707895,
+        "pct_imp": -70.08659595435199,
+        "win": false
+      },
+      "ambush_4": {
+        "baseline_epe": 20.935190368443727,
+        "model_epe": 22.03319006972015,
+        "delta_epe": 1.0979997012764215,
+        "pct_imp": -5.244756230788669,
+        "win": false
+      },
+      "bamboo_1": {
+        "baseline_epe": 0.6981239851031985,
+        "model_epe": 0.7004519332276316,
+        "delta_epe": 0.0023279481244330436,
+        "pct_imp": -0.3334576914856922,
+        "win": false
+      }
+    }
+  },
+  {
+    "file": "/home/shlok_raman/darkflowx/DarkFlowX/results/darkflow/evaluations/eval_val_20261111_020617.json",
+    "filename": "eval_val_20261111_020617.json",
+    "is_golden": false,
+    "benchmark_label": "Historical / Intermediate Check",
+    "benchmark_order": 999,
+    "regime": "darkness",
+    "split": "val",
+    "timestamp": "20261111_020617",
+    "severities": [
+      "S1",
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "samples": 520,
+    "evaluated_model": 1,
+    "checkpoint": "training/checkpoints/darkflow_epoch_020.pt",
+    "config": "darkflow/configs/darkflow.yaml",
+    "metrics": {
+      "mean_epe_base": 5.71223028577291,
+      "mean_epe_model": 6.346250952579654,
+      "delta_mean_epe": 0.6340206668067436,
+      "pct_imp_mean_epe": -11.099354106676314,
+      "fl_all_base": 14.504196393128087,
+      "fl_all_model": 23.71020352747883,
+      "delta_fl_all": 9.206007134350742,
+      "epe_low_obs_base": NaN,
+      "epe_low_obs_model": NaN,
+      "delta_epe_low_obs": 0.28899923563003505,
+      "epe_obs_base": NaN,
+      "epe_obs_model": NaN,
+      "delta_epe_obs": NaN,
+      "bootstrap_ci": [
+        0.5415534347295761,
+        0.7332622647285462
+      ],
+      "p_value": 0.0,
+      "roc_auc": NaN,
+      "pr_auc": NaN,
+      "optimal_f1": NaN,
+      "mse_obs": NaN,
+      "ause": 2.3243152744924793,
+      "uncertainty_contrast": NaN,
+      "total_scenes": 3,
+      "won_scenes": 0,
+      "scene_win_rate": 0.0
+    },
+    "by_scene": {
+      "alley_2": {
+        "baseline_epe": 0.7848116344943339,
+        "model_epe": 1.7190795591747274,
+        "delta_epe": 0.9342679246803935,
+        "pct_imp": -119.0435874822825,
+        "win": false
+      },
+      "ambush_4": {
+        "baseline_epe": 20.935190368443727,
+        "model_epe": 21.919140642508864,
+        "delta_epe": 0.9839502740651369,
+        "pct_imp": -4.699982454175703,
+        "win": false
+      },
+      "bamboo_1": {
+        "baseline_epe": 0.6981239851031985,
+        "model_epe": 0.8033719362348927,
+        "delta_epe": 0.10524795113169416,
+        "pct_imp": -15.075825122400877,
+        "win": false
+      }
+    }
+  },
+  {
+    "file": "/home/shlok_raman/darkflowx/DarkFlowX/results/darkflow/evaluations/eval_val_20261111_023614.json",
+    "filename": "eval_val_20261111_023614.json",
+    "is_golden": false,
+    "benchmark_label": "Historical / Intermediate Check",
+    "benchmark_order": 999,
+    "regime": "darkness",
+    "split": "val",
+    "timestamp": "20261111_023614",
+    "severities": [
+      "S1",
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "samples": 520,
+    "evaluated_model": 1,
+    "checkpoint": "training/checkpoints/darkflow_epoch_005.pt",
+    "config": "darkflow/configs/darkflow.yaml",
+    "metrics": {
+      "mean_epe_base": 5.71223028577291,
+      "mean_epe_model": 5.783949488372757,
+      "delta_mean_epe": 0.07171920259984699,
+      "pct_imp_mean_epe": -1.2555376623816001,
+      "fl_all_base": 14.504196393128087,
+      "fl_all_model": 15.853090144919944,
+      "delta_fl_all": 1.3488937517918576,
+      "epe_low_obs_base": NaN,
+      "epe_low_obs_model": NaN,
+      "delta_epe_low_obs": 0.0357115112818196,
+      "epe_obs_base": NaN,
+      "epe_obs_model": NaN,
+      "delta_epe_obs": NaN,
+      "bootstrap_ci": [
+        0.05244070524349809,
+        0.09260518625378607
+      ],
+      "p_value": 0.0,
+      "roc_auc": NaN,
+      "pr_auc": NaN,
+      "optimal_f1": NaN,
+      "mse_obs": NaN,
+      "ause": 2.599113985935513,
+      "uncertainty_contrast": NaN,
+      "total_scenes": 3,
+      "won_scenes": 1,
+      "scene_win_rate": 33.33333333333333
+    },
+    "by_scene": {
+      "alley_2": {
+        "baseline_epe": 0.7848116344943339,
+        "model_epe": 0.9202168516966761,
+        "delta_epe": 0.13540521720234222,
+        "pct_imp": -17.253212267882073,
+        "win": false
+      },
+      "ambush_4": {
+        "baseline_epe": 20.935190368443727,
+        "model_epe": 21.02777761220932,
+        "delta_epe": 0.09258724376559258,
+        "pct_imp": -0.4422565170706651,
+        "win": false
+      },
+      "bamboo_1": {
+        "baseline_epe": 0.6981239851031985,
+        "model_epe": 0.6925290645841433,
+        "delta_epe": -0.005594920519055191,
+        "pct_imp": 0.8014221883850811,
+        "win": true
+      }
+    }
+  },
+  {
+    "file": "/home/shlok_raman/darkflowx/DarkFlowX/results/darkflow/evaluations/eval_val_20261111_032132.json",
+    "filename": "eval_val_20261111_032132.json",
+    "is_golden": false,
+    "benchmark_label": "Historical / Intermediate Check",
+    "benchmark_order": 999,
+    "regime": "darkness",
+    "split": "val",
+    "timestamp": "20261111_032132",
+    "severities": [
+      "S1",
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "samples": 520,
+    "evaluated_model": 1,
+    "checkpoint": "training/checkpoints/darkflow_epoch_020.pt",
+    "config": "darkflow/configs/darkflow.yaml",
+    "metrics": {
+      "mean_epe_base": 5.71223028577291,
+      "mean_epe_model": 5.856701204281014,
+      "delta_mean_epe": 0.14447091850810345,
+      "pct_imp_mean_epe": -2.5291508094120085,
+      "fl_all_base": 14.504196393128087,
+      "fl_all_model": 17.369968842349596,
+      "delta_fl_all": 2.8657724492215095,
+      "epe_low_obs_base": NaN,
+      "epe_low_obs_model": NaN,
+      "delta_epe_low_obs": 0.06905696621307911,
+      "epe_obs_base": NaN,
+      "epe_obs_model": NaN,
+      "delta_epe_obs": NaN,
+      "bootstrap_ci": [
+        0.10751672703772783,
+        0.1845484305173158
+      ],
+      "p_value": 0.0,
+      "roc_auc": NaN,
+      "pr_auc": NaN,
+      "optimal_f1": NaN,
+      "mse_obs": NaN,
+      "ause": 2.7032989681770023,
+      "uncertainty_contrast": NaN,
+      "total_scenes": 3,
+      "won_scenes": 1,
+      "scene_win_rate": 33.33333333333333
+    },
+    "by_scene": {
+      "alley_2": {
+        "baseline_epe": 0.7848116344943339,
+        "model_epe": 1.0365010792275473,
+        "delta_epe": 0.2516894447332134,
+        "pct_imp": -32.07004504913854,
+        "win": false
+      },
+      "ambush_4": {
+        "baseline_epe": 20.935190368443727,
+        "model_epe": 21.152584990486503,
+        "delta_epe": 0.21739462204277515,
+        "pct_imp": -1.038417221036886,
+        "win": false
+      },
+      "bamboo_1": {
+        "baseline_epe": 0.6981239851031985,
+        "model_epe": 0.6877527342615078,
+        "delta_epe": -0.01037125084169066,
+        "pct_imp": 1.4855886723556067,
+        "win": true
+      }
+    }
+  },
+  {
+    "file": "/home/shlok_raman/darkflowx/DarkFlowX/results/darkflow/evaluations/eval_val_20261111_032409.json",
+    "filename": "eval_val_20261111_032409.json",
+    "is_golden": false,
+    "benchmark_label": "Historical / Intermediate Check",
+    "benchmark_order": 999,
+    "regime": "darkness",
+    "split": "val",
+    "timestamp": "20261111_032409",
+    "severities": [
+      "S1",
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "samples": 520,
+    "evaluated_model": 1,
+    "checkpoint": "training/checkpoints/darkflow_epoch_010.pt",
+    "config": "darkflow/configs/darkflow.yaml",
+    "metrics": {
+      "mean_epe_base": 5.71223028577291,
+      "mean_epe_model": 5.89965811695617,
+      "delta_mean_epe": 0.18742783118325956,
+      "pct_imp_mean_epe": -3.2811672815445516,
+      "fl_all_base": 14.504196393128087,
+      "fl_all_model": 17.616197670860533,
+      "delta_fl_all": 3.112001277732446,
+      "epe_low_obs_base": NaN,
+      "epe_low_obs_model": NaN,
+      "delta_epe_low_obs": 0.0893593453443966,
+      "epe_obs_base": NaN,
+      "epe_obs_model": NaN,
+      "delta_epe_obs": NaN,
+      "bootstrap_ci": [
+        0.13645470179617405,
+        0.24236900024116037
+      ],
+      "p_value": 0.0,
+      "roc_auc": NaN,
+      "pr_auc": NaN,
+      "optimal_f1": NaN,
+      "mse_obs": NaN,
+      "ause": 2.606445244162415,
+      "uncertainty_contrast": NaN,
+      "total_scenes": 3,
+      "won_scenes": 1,
+      "scene_win_rate": 33.33333333333333
+    },
+    "by_scene": {
+      "alley_2": {
+        "baseline_epe": 0.7848116344943339,
+        "model_epe": 1.1739868999135739,
+        "delta_epe": 0.38917526541923997,
+        "pct_imp": -49.58836596121457,
+        "win": false
+      },
+      "ambush_4": {
+        "baseline_epe": 20.935190368443727,
+        "model_epe": 21.106736574321985,
+        "delta_epe": 0.17154620587825775,
+        "pct_imp": -0.8194155527567342,
+        "win": false
+      },
+      "bamboo_1": {
+        "baseline_epe": 0.6981239851031985,
+        "model_epe": 0.6941760557190496,
+        "delta_epe": -0.003947929384148896,
+        "pct_imp": 0.5655054787388952,
+        "win": true
+      }
+    }
+  },
+  {
+    "file": "/home/shlok_raman/darkflowx/DarkFlowX/results/darkflow/evaluations/eval_val_20261111_033350.json",
+    "filename": "eval_val_20261111_033350.json",
+    "is_golden": true,
+    "benchmark_label": "Darkness Validation Split (Best Checkpoint)",
+    "benchmark_order": 9,
+    "regime": "darkness",
+    "split": "val",
+    "timestamp": "20261111_033350",
+    "severities": [
+      "S1",
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "samples": 520,
+    "evaluated_model": 1,
+    "checkpoint": "training/checkpoints/darkflow_epoch_025.pt",
+    "config": "darkflow/configs/darkflow.yaml",
+    "metrics": {
+      "mean_epe_base": 5.71223028577291,
+      "mean_epe_model": 5.744262150560434,
+      "delta_mean_epe": 0.03203186478752418,
+      "pct_imp_mean_epe": -0.5607593389101261,
+      "fl_all_base": 14.504196393128087,
+      "fl_all_model": 14.96287279256903,
+      "delta_fl_all": 0.4586763994409431,
+      "epe_low_obs_base": NaN,
+      "epe_low_obs_model": NaN,
+      "delta_epe_low_obs": 0.005723714828491211,
+      "epe_obs_base": NaN,
+      "epe_obs_model": NaN,
+      "delta_epe_obs": NaN,
+      "bootstrap_ci": [
+        0.022096668370068073,
+        0.04339635586366054
+      ],
+      "p_value": 0.0,
+      "roc_auc": NaN,
+      "pr_auc": NaN,
+      "optimal_f1": NaN,
+      "mse_obs": NaN,
+      "ause": 2.9066118325966483,
+      "uncertainty_contrast": NaN,
+      "total_scenes": 3,
+      "won_scenes": 1,
+      "scene_win_rate": 33.33333333333333
+    },
+    "by_scene": {
+      "alley_2": {
+        "baseline_epe": 0.7848116344943339,
+        "model_epe": 0.8214898018964699,
+        "delta_epe": 0.03667816740213603,
+        "pct_imp": -4.67349944751626,
+        "win": false
+      },
+      "ambush_4": {
+        "baseline_epe": 20.935190368443727,
+        "model_epe": 21.01012247055769,
+        "delta_epe": 0.07493210211396217,
+        "pct_imp": -0.35792414969825015,
+        "win": false
+      },
+      "bamboo_1": {
+        "baseline_epe": 0.6981239851031985,
+        "model_epe": 0.6974930657568027,
+        "delta_epe": -0.0006309193463958085,
+        "pct_imp": 0.0903735382050431,
+        "win": true
+      }
+    }
+  },
+  {
+    "file": "/home/shlok_raman/darkflowx/DarkFlowX/results/official_benchmarks/eval_val_20261111_033350.json",
+    "filename": "eval_val_20261111_033350.json",
+    "is_golden": true,
+    "benchmark_label": "Darkness Validation Split (Best Checkpoint)",
+    "benchmark_order": 9,
+    "regime": "darkness",
+    "split": "val",
+    "timestamp": "20261111_033350",
+    "severities": [
+      "S1",
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "samples": 520,
+    "evaluated_model": 1,
+    "checkpoint": "training/checkpoints/darkflow_epoch_025.pt",
+    "config": "darkflow/configs/darkflow.yaml",
+    "metrics": {
+      "mean_epe_base": 5.71223028577291,
+      "mean_epe_model": 5.744262150560434,
+      "delta_mean_epe": 0.03203186478752418,
+      "pct_imp_mean_epe": -0.5607593389101261,
+      "fl_all_base": 14.504196393128087,
+      "fl_all_model": 14.96287279256903,
+      "delta_fl_all": 0.4586763994409431,
+      "epe_low_obs_base": NaN,
+      "epe_low_obs_model": NaN,
+      "delta_epe_low_obs": 0.005723714828491211,
+      "epe_obs_base": NaN,
+      "epe_obs_model": NaN,
+      "delta_epe_obs": NaN,
+      "bootstrap_ci": [
+        0.022096668370068073,
+        0.04339635586366054
+      ],
+      "p_value": 0.0,
+      "roc_auc": NaN,
+      "pr_auc": NaN,
+      "optimal_f1": NaN,
+      "mse_obs": NaN,
+      "ause": 2.9066118325966483,
+      "uncertainty_contrast": NaN,
+      "total_scenes": 3,
+      "won_scenes": 1,
+      "scene_win_rate": 33.33333333333333
+    },
+    "by_scene": {
+      "alley_2": {
+        "baseline_epe": 0.7848116344943339,
+        "model_epe": 0.8214898018964699,
+        "delta_epe": 0.03667816740213603,
+        "pct_imp": -4.67349944751626,
+        "win": false
+      },
+      "ambush_4": {
+        "baseline_epe": 20.935190368443727,
+        "model_epe": 21.01012247055769,
+        "delta_epe": 0.07493210211396217,
+        "pct_imp": -0.35792414969825015,
+        "win": false
+      },
+      "bamboo_1": {
+        "baseline_epe": 0.6981239851031985,
+        "model_epe": 0.6974930657568027,
+        "delta_epe": -0.0006309193463958085,
+        "pct_imp": 0.0903735382050431,
+        "win": true
+      }
+    }
+  },
+  {
+    "file": "/home/shlok_raman/darkflowx/DarkFlowX/results/darkflow/evaluations/eval_val_20261111_034928.json",
+    "filename": "eval_val_20261111_034928.json",
+    "is_golden": false,
+    "benchmark_label": "Historical / Intermediate Check",
+    "benchmark_order": 999,
+    "regime": "darkness",
+    "split": "val",
+    "timestamp": "20261111_034928",
+    "severities": [
+      "S1",
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "samples": 520,
+    "evaluated_model": 1,
+    "checkpoint": "training/checkpoints/darkflow_epoch_030.pt",
+    "config": "darkflow/configs/darkflow.yaml",
+    "metrics": {
+      "mean_epe_base": 5.71223028577291,
+      "mean_epe_model": 5.82950448114425,
+      "delta_mean_epe": 0.11727419537133965,
+      "pct_imp_mean_epe": -2.0530368963489978,
+      "fl_all_base": 14.504196393128087,
+      "fl_all_model": 16.513153700737693,
+      "delta_fl_all": 2.008957307609606,
+      "epe_low_obs_base": NaN,
+      "epe_low_obs_model": NaN,
+      "delta_epe_low_obs": 0.034605482449897806,
+      "epe_obs_base": NaN,
+      "epe_obs_model": NaN,
+      "delta_epe_obs": NaN,
+      "bootstrap_ci": [
+        0.08256144486367703,
+        0.15490131936967372
+      ],
+      "p_value": 0.0,
+      "roc_auc": NaN,
+      "pr_auc": NaN,
+      "optimal_f1": NaN,
+      "mse_obs": NaN,
+      "ause": 2.8068143082890087,
+      "uncertainty_contrast": NaN,
+      "total_scenes": 3,
+      "won_scenes": 1,
+      "scene_win_rate": 33.33333333333333
+    },
+    "by_scene": {
+      "alley_2": {
+        "baseline_epe": 0.7848116344943339,
+        "model_epe": 1.0082432726132018,
+        "delta_epe": 0.2234316381188679,
+        "pct_imp": -28.46946047924332,
+        "win": false
+      },
+      "ambush_4": {
+        "baseline_epe": 20.935190368443727,
+        "model_epe": 21.111364668235183,
+        "delta_epe": 0.17617429979145527,
+        "pct_imp": -0.8415223205087656,
+        "win": false
+      },
+      "bamboo_1": {
+        "baseline_epe": 0.6981239851031985,
+        "model_epe": 0.6707753634118304,
+        "delta_epe": -0.02734862169136809,
+        "pct_imp": 3.9174447913181707,
+        "win": true
+      }
+    }
+  },
+  {
+    "file": "/home/shlok_raman/darkflowx/DarkFlowX/results/darkflow/evaluations/eval_val_20261111_040003.json",
+    "filename": "eval_val_20261111_040003.json",
+    "is_golden": false,
+    "benchmark_label": "Historical / Intermediate Check",
+    "benchmark_order": 999,
+    "regime": "darkness",
+    "split": "val",
+    "timestamp": "20261111_040003",
+    "severities": [
+      "S1",
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "samples": 520,
+    "evaluated_model": 1,
+    "checkpoint": "training/checkpoints/darkflow_epoch_035.pt",
+    "config": "darkflow/configs/darkflow.yaml",
+    "metrics": {
+      "mean_epe_base": 5.71223028577291,
+      "mean_epe_model": 5.753686022357299,
+      "delta_mean_epe": 0.04145573658438906,
+      "pct_imp_mean_epe": -0.7257364376159734,
+      "fl_all_base": 14.504196393128087,
+      "fl_all_model": 15.088343758270113,
+      "delta_fl_all": 0.5841473651420266,
+      "epe_low_obs_base": NaN,
+      "epe_low_obs_model": NaN,
+      "delta_epe_low_obs": 0.011712138010905093,
+      "epe_obs_base": NaN,
+      "epe_obs_model": NaN,
+      "delta_epe_obs": NaN,
+      "bootstrap_ci": [
+        0.02608228838071227,
+        0.05945840580388903
+      ],
+      "p_value": 0.0,
+      "roc_auc": NaN,
+      "pr_auc": NaN,
+      "optimal_f1": NaN,
+      "mse_obs": NaN,
+      "ause": 2.898675129738135,
+      "uncertainty_contrast": NaN,
+      "total_scenes": 3,
+      "won_scenes": 0,
+      "scene_win_rate": 0.0
+    },
+    "by_scene": {
+      "alley_2": {
+        "baseline_epe": 0.7848116344943339,
+        "model_epe": 0.81724126097195,
+        "delta_epe": 0.03242962647761616,
+        "pct_imp": -4.132154144033691,
+        "win": false
+      },
+      "ambush_4": {
+        "baseline_epe": 20.935190368443727,
+        "model_epe": 21.0538076646626,
+        "delta_epe": 0.11861729621887207,
+        "pct_imp": -0.5665928712913337,
+        "win": false
+      },
+      "bamboo_1": {
+        "baseline_epe": 0.6981239851031985,
+        "model_epe": 0.6982146091759205,
+        "delta_epe": 9.06240727219787e-05,
+        "pct_imp": -0.012981085689038805,
+        "win": false
+      }
+    }
+  },
+  {
+    "file": "/home/shlok_raman/darkflowx/DarkFlowX/results/darkflow/evaluations/eval_val_20261111_105842.json",
+    "filename": "eval_val_20261111_105842.json",
+    "is_golden": false,
+    "benchmark_label": "Historical / Intermediate Check",
+    "benchmark_order": 999,
+    "regime": "darkness",
+    "split": "val",
+    "timestamp": "20261111_105842",
+    "severities": [
+      "S1",
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "samples": 520,
+    "evaluated_model": 1,
+    "checkpoint": "training/checkpoints/darkflow_epoch_050.pt",
+    "config": "darkflow/configs/darkflow.yaml",
+    "metrics": {
+      "mean_epe_base": 5.71223028577291,
+      "mean_epe_model": 5.845577481661278,
+      "delta_mean_epe": 0.1333471958883683,
+      "pct_imp_mean_epe": -2.3344156173200457,
+      "fl_all_base": 14.504196393128087,
+      "fl_all_model": 16.57061978638298,
+      "delta_fl_all": 2.066423393254894,
+      "epe_low_obs_base": NaN,
+      "epe_low_obs_model": NaN,
+      "delta_epe_low_obs": 0.05668482023935972,
+      "epe_obs_base": NaN,
+      "epe_obs_model": NaN,
+      "delta_epe_obs": NaN,
+      "bootstrap_ci": [
+        0.09642439540475607,
+        0.17583621665835378
+      ],
+      "p_value": 0.0,
+      "roc_auc": NaN,
+      "pr_auc": NaN,
+      "optimal_f1": NaN,
+      "mse_obs": NaN,
+      "ause": 2.72350499787941,
+      "uncertainty_contrast": NaN,
+      "total_scenes": 3,
+      "won_scenes": 0,
+      "scene_win_rate": 0.0
+    },
+    "by_scene": {
+      "alley_2": {
+        "baseline_epe": 0.7848116344943339,
+        "model_epe": 0.9393165894993105,
+        "delta_epe": 0.15450495500497663,
+        "pct_imp": -19.686883860294262,
+        "win": false
+      },
+      "ambush_4": {
+        "baseline_epe": 20.935190368443727,
+        "model_epe": 21.23706175200641,
+        "delta_epe": 0.30187138356268406,
+        "pct_imp": -1.4419328329476493,
+        "win": false
+      },
+      "bamboo_1": {
+        "baseline_epe": 0.6981239851031985,
+        "model_epe": 0.7002568095162207,
+        "delta_epe": 0.002132824413022205,
+        "pct_imp": -0.30550796972072597,
+        "win": false
+      }
+    }
+  },
+  {
+    "file": "/home/shlok_raman/darkflowx/DarkFlowX/results/darkflow/evaluations/eval_val_20261112_185746.json",
+    "filename": "eval_val_20261112_185746.json",
+    "is_golden": false,
+    "benchmark_label": "Historical / Intermediate Check",
+    "benchmark_order": 999,
+    "regime": "darkness",
+    "split": "val",
+    "timestamp": "20261112_185746",
+    "severities": [
+      "S1",
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "samples": 520,
+    "evaluated_model": 1,
+    "checkpoint": "training/checkpoints/darkflow_best.pt",
+    "config": "darkflow/configs/darkflow.yaml",
+    "metrics": {
+      "mean_epe_base": 5.71223028577291,
+      "mean_epe_model": 5.7641438994986505,
+      "delta_mean_epe": 0.051913613725740326,
+      "pct_imp_mean_epe": -0.9088151409973486,
+      "fl_all_base": 14.504196393128087,
+      "fl_all_model": 15.384901823422064,
+      "delta_fl_all": 0.8807054302939772,
+      "epe_low_obs_base": NaN,
+      "epe_low_obs_model": NaN,
+      "delta_epe_low_obs": 0.02588978318067703,
+      "epe_obs_base": NaN,
+      "epe_obs_model": NaN,
+      "delta_epe_obs": NaN,
+      "bootstrap_ci": [
+        0.038407242577522996,
+        0.06683941390365361
+      ],
+      "p_value": 0.0,
+      "roc_auc": NaN,
+      "pr_auc": NaN,
+      "optimal_f1": NaN,
+      "mse_obs": NaN,
+      "ause": 2.6600274209756978,
+      "uncertainty_contrast": NaN,
+      "total_scenes": 3,
+      "won_scenes": 1,
+      "scene_win_rate": 33.33333333333333
+    },
+    "by_scene": {
+      "alley_2": {
+        "baseline_epe": 0.7848116344943339,
+        "model_epe": 0.8952974612083362,
+        "delta_epe": 0.11048582671400231,
+        "pct_imp": -14.078005709636301,
+        "win": false
+      },
+      "ambush_4": {
+        "baseline_epe": 20.935190368443727,
+        "model_epe": 20.991212913766503,
+        "delta_epe": 0.05602254532277584,
+        "pct_imp": -0.26759988486763603,
+        "win": false
+      },
+      "bamboo_1": {
+        "baseline_epe": 0.6981239851031985,
+        "model_epe": 0.6887820019405715,
+        "delta_epe": -0.009341983162627021,
+        "pct_imp": 1.338155307935175,
+        "win": true
+      }
+    }
+  },
+  {
+    "file": "/home/shlok_raman/darkflowx/DarkFlowX/results/darkflow/evaluations/eval_val_20261112_193658.json",
+    "filename": "eval_val_20261112_193658.json",
+    "is_golden": false,
+    "benchmark_label": "Historical / Intermediate Check",
+    "benchmark_order": 999,
+    "regime": "glare",
+    "split": "val",
+    "timestamp": "20261112_193658",
+    "severities": [
+      "S1",
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "samples": 520,
+    "evaluated_model": 0,
+    "checkpoint": null,
+    "config": "darkflow/configs/glare.yaml",
+    "metrics": {
+      "mean_epe_base": 5.24569721231237,
+      "mean_epe_model": NaN,
+      "delta_mean_epe": null,
+      "pct_imp_mean_epe": null,
+      "fl_all_base": 17.551426318807337,
+      "fl_all_model": NaN,
+      "delta_fl_all": null,
+      "epe_low_obs_base": NaN,
+      "epe_low_obs_model": NaN,
+      "delta_epe_low_obs": null,
+      "epe_obs_base": NaN,
+      "epe_obs_model": NaN,
+      "delta_epe_obs": NaN,
+      "bootstrap_ci": [
+        NaN,
+        NaN
+      ],
+      "p_value": NaN,
+      "roc_auc": NaN,
+      "pr_auc": NaN,
+      "optimal_f1": NaN,
+      "mse_obs": NaN,
+      "ause": NaN,
+      "uncertainty_contrast": NaN,
+      "total_scenes": 3,
+      "won_scenes": 0,
+      "scene_win_rate": 0.0
+    },
+    "by_scene": {
+      "alley_2": {
+        "baseline_epe": 1.129231612464147,
+        "model_epe": NaN,
+        "delta_epe": null,
+        "pct_imp": null,
+        "win": false
+      },
+      "ambush_4": {
+        "baseline_epe": 18.496695026755333,
+        "model_epe": NaN,
+        "delta_epe": null,
+        "pct_imp": null,
+        "win": false
+      },
+      "bamboo_1": {
+        "baseline_epe": 0.7084499537488635,
+        "model_epe": NaN,
+        "delta_epe": null,
+        "pct_imp": null,
+        "win": false
+      }
+    }
+  },
+  {
+    "file": "/home/shlok_raman/darkflowx/DarkFlowX/results/darkflow/evaluations/eval_val_20261112_221905.json",
+    "filename": "eval_val_20261112_221905.json",
+    "is_golden": true,
+    "benchmark_label": "Glare Validation Split (3 Scenes)",
+    "benchmark_order": 4,
+    "regime": "glare",
+    "split": "val",
+    "timestamp": "20261112_221905",
+    "severities": [
+      "S1",
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "samples": 520,
+    "evaluated_model": 1,
+    "checkpoint": "training/checkpoints_glare/darkflow_best.pt",
+    "config": "darkflow/configs/glare.yaml",
+    "metrics": {
+      "mean_epe_base": 5.24569721231237,
+      "mean_epe_model": 5.2022013522612935,
+      "delta_mean_epe": -0.04349586005107664,
+      "pct_imp_mean_epe": 0.8291721441524664,
+      "fl_all_base": 17.551426318807337,
+      "fl_all_model": 17.150769068812853,
+      "delta_fl_all": -0.4006572499944845,
+      "epe_low_obs_base": NaN,
+      "epe_low_obs_model": NaN,
+      "delta_epe_low_obs": -0.1255731321298157,
+      "epe_obs_base": NaN,
+      "epe_obs_model": NaN,
+      "delta_epe_obs": NaN,
+      "bootstrap_ci": [
+        -0.06220564823597669,
+        -0.027889420976862315
+      ],
+      "p_value": 0.0,
+      "roc_auc": NaN,
+      "pr_auc": NaN,
+      "optimal_f1": NaN,
+      "mse_obs": NaN,
+      "ause": 2.474620863612598,
+      "uncertainty_contrast": NaN,
+      "total_scenes": 3,
+      "won_scenes": 3,
+      "scene_win_rate": 100.0
+    },
+    "by_scene": {
+      "alley_2": {
+        "baseline_epe": 1.129231612464147,
+        "model_epe": 1.0940600883557785,
+        "delta_epe": -0.035171524108368546,
+        "pct_imp": 3.1146421797047625,
+        "win": true
+      },
+      "ambush_4": {
+        "baseline_epe": 18.496695026755333,
+        "model_epe": 18.471580715849996,
+        "delta_epe": -0.025114310905337334,
+        "pct_imp": 0.13577728815342238,
+        "win": true
+      },
+      "bamboo_1": {
+        "baseline_epe": 0.7084499537488635,
+        "model_epe": 0.6446254807619416,
+        "delta_epe": -0.06382447298692195,
+        "pct_imp": 9.009030581367913,
+        "win": true
+      }
+    }
+  },
+  {
+    "file": "/home/shlok_raman/darkflowx/DarkFlowX/results/official_benchmarks/eval_val_20261112_221905.json",
+    "filename": "eval_val_20261112_221905.json",
+    "is_golden": true,
+    "benchmark_label": "Glare Validation Split (3 Scenes)",
+    "benchmark_order": 4,
+    "regime": "glare",
+    "split": "val",
+    "timestamp": "20261112_221905",
+    "severities": [
+      "S1",
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "samples": 520,
+    "evaluated_model": 1,
+    "checkpoint": "training/checkpoints_glare/darkflow_best.pt",
+    "config": "darkflow/configs/glare.yaml",
+    "metrics": {
+      "mean_epe_base": 5.24569721231237,
+      "mean_epe_model": 5.2022013522612935,
+      "delta_mean_epe": -0.04349586005107664,
+      "pct_imp_mean_epe": 0.8291721441524664,
+      "fl_all_base": 17.551426318807337,
+      "fl_all_model": 17.150769068812853,
+      "delta_fl_all": -0.4006572499944845,
+      "epe_low_obs_base": NaN,
+      "epe_low_obs_model": NaN,
+      "delta_epe_low_obs": -0.1255731321298157,
+      "epe_obs_base": NaN,
+      "epe_obs_model": NaN,
+      "delta_epe_obs": NaN,
+      "bootstrap_ci": [
+        -0.06220564823597669,
+        -0.027889420976862315
+      ],
+      "p_value": 0.0,
+      "roc_auc": NaN,
+      "pr_auc": NaN,
+      "optimal_f1": NaN,
+      "mse_obs": NaN,
+      "ause": 2.474620863612598,
+      "uncertainty_contrast": NaN,
+      "total_scenes": 3,
+      "won_scenes": 3,
+      "scene_win_rate": 100.0
+    },
+    "by_scene": {
+      "alley_2": {
+        "baseline_epe": 1.129231612464147,
+        "model_epe": 1.0940600883557785,
+        "delta_epe": -0.035171524108368546,
+        "pct_imp": 3.1146421797047625,
+        "win": true
+      },
+      "ambush_4": {
+        "baseline_epe": 18.496695026755333,
+        "model_epe": 18.471580715849996,
+        "delta_epe": -0.025114310905337334,
+        "pct_imp": 0.13577728815342238,
+        "win": true
+      },
+      "bamboo_1": {
+        "baseline_epe": 0.7084499537488635,
+        "model_epe": 0.6446254807619416,
+        "delta_epe": -0.06382447298692195,
+        "pct_imp": 9.009030581367913,
+        "win": true
+      }
+    }
+  },
+  {
+    "file": "/home/shlok_raman/darkflowx/DarkFlowX/results/darkflow/evaluations/eval_val_20261112_223900.json",
+    "filename": "eval_val_20261112_223900.json",
+    "is_golden": false,
+    "benchmark_label": "Historical / Intermediate Check",
+    "benchmark_order": 999,
+    "regime": "saturation",
+    "split": "val",
+    "timestamp": "20261112_223900",
+    "severities": [
+      "S1",
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "samples": 520,
+    "evaluated_model": 0,
+    "checkpoint": null,
+    "config": "darkflow/configs/saturation.yaml",
+    "metrics": {
+      "mean_epe_base": 3.5142453687838637,
+      "mean_epe_model": NaN,
+      "delta_mean_epe": null,
+      "pct_imp_mean_epe": null,
+      "fl_all_base": 9.536315874895246,
+      "fl_all_model": NaN,
+      "delta_fl_all": null,
+      "epe_low_obs_base": NaN,
+      "epe_low_obs_model": NaN,
+      "delta_epe_low_obs": null,
+      "epe_obs_base": NaN,
+      "epe_obs_model": NaN,
+      "delta_epe_obs": NaN,
+      "bootstrap_ci": [
+        NaN,
+        NaN
+      ],
+      "p_value": NaN,
+      "roc_auc": NaN,
+      "pr_auc": NaN,
+      "optimal_f1": NaN,
+      "mse_obs": NaN,
+      "ause": NaN,
+      "uncertainty_contrast": NaN,
+      "total_scenes": 3,
+      "won_scenes": 0,
+      "scene_win_rate": 0.0
+    },
+    "by_scene": {
+      "alley_2": {
+        "baseline_epe": 0.17102087308101507,
+        "model_epe": NaN,
+        "delta_epe": null,
+        "pct_imp": null,
+        "win": false
+      },
+      "ambush_4": {
+        "baseline_epe": 13.64413520693779,
+        "model_epe": NaN,
+        "delta_epe": null,
+        "pct_imp": null,
+        "win": false
+      },
+      "bamboo_1": {
+        "baseline_epe": 0.24203160283516864,
+        "model_epe": NaN,
+        "delta_epe": null,
+        "pct_imp": null,
+        "win": false
+      }
+    }
+  },
+  {
+    "file": "/home/shlok_raman/darkflowx/DarkFlowX/results/darkflow/evaluations/eval_test_20261112_224529.json",
+    "filename": "eval_test_20261112_224529.json",
+    "is_golden": true,
+    "benchmark_label": "Glare Held-Out Test (5 Unseen Scenes)",
+    "benchmark_order": 3,
+    "regime": "glare",
+    "split": "test",
+    "timestamp": "20261112_224529",
+    "severities": [
+      "S1",
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "samples": 980,
+    "evaluated_model": 1,
+    "checkpoint": "training/checkpoints_glare/darkflow_best.pt",
+    "config": "darkflow/configs/glare.yaml",
+    "metrics": {
+      "mean_epe_base": 4.23179276834185,
+      "mean_epe_model": 4.188924549527618,
+      "delta_mean_epe": -0.04286821881423197,
+      "pct_imp_mean_epe": 1.0130037353182844,
+      "fl_all_base": 15.772175977257302,
+      "fl_all_model": 15.425224082788219,
+      "delta_fl_all": -0.3469518944690826,
+      "epe_low_obs_base": NaN,
+      "epe_low_obs_model": NaN,
+      "delta_epe_low_obs": -0.12273983461011717,
+      "epe_obs_base": NaN,
+      "epe_obs_model": NaN,
+      "delta_epe_obs": NaN,
+      "bootstrap_ci": [
+        -0.051292126439511775,
+        -0.03433501897379756
+      ],
+      "p_value": 0.0,
+      "roc_auc": NaN,
+      "pr_auc": NaN,
+      "optimal_f1": NaN,
+      "mse_obs": NaN,
+      "ause": 1.523491265689384,
+      "uncertainty_contrast": NaN,
+      "total_scenes": 5,
+      "won_scenes": 5,
+      "scene_win_rate": 100.0
+    },
+    "by_scene": {
+      "cave_2": {
+        "baseline_epe": 16.51806731157157,
+        "model_epe": 16.476153612593,
+        "delta_epe": -0.041913698978572,
+        "pct_imp": 0.25374457064483424,
+        "win": true
+      },
+      "market_2": {
+        "baseline_epe": 1.3890726104834858,
+        "model_epe": 1.352206898435038,
+        "delta_epe": -0.03686571204844791,
+        "pct_imp": 2.6539802001866764,
+        "win": true
+      },
+      "mountain_1": {
+        "baseline_epe": 1.643369089736014,
+        "model_epe": 1.5760745910965666,
+        "delta_epe": -0.06729449863944748,
+        "pct_imp": 4.094910818254313,
+        "win": true
+      },
+      "shaman_2": {
+        "baseline_epe": 0.7647670223472678,
+        "model_epe": 0.7258831428325906,
+        "delta_epe": -0.0388838795146772,
+        "pct_imp": 5.08440850330242,
+        "win": true
+      },
+      "sleeping_1": {
+        "baseline_epe": 0.8436878075709149,
+        "model_epe": 0.8143045026808977,
+        "delta_epe": -0.02938330489001717,
+        "pct_imp": 3.4827224746337704,
+        "win": true
+      }
+    }
+  },
+  {
+    "file": "/home/shlok_raman/darkflowx/DarkFlowX/results/official_benchmarks/eval_test_20261112_224529.json",
+    "filename": "eval_test_20261112_224529.json",
+    "is_golden": true,
+    "benchmark_label": "Glare Held-Out Test (5 Unseen Scenes)",
+    "benchmark_order": 3,
+    "regime": "glare",
+    "split": "test",
+    "timestamp": "20261112_224529",
+    "severities": [
+      "S1",
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "samples": 980,
+    "evaluated_model": 1,
+    "checkpoint": "training/checkpoints_glare/darkflow_best.pt",
+    "config": "darkflow/configs/glare.yaml",
+    "metrics": {
+      "mean_epe_base": 4.23179276834185,
+      "mean_epe_model": 4.188924549527618,
+      "delta_mean_epe": -0.04286821881423197,
+      "pct_imp_mean_epe": 1.0130037353182844,
+      "fl_all_base": 15.772175977257302,
+      "fl_all_model": 15.425224082788219,
+      "delta_fl_all": -0.3469518944690826,
+      "epe_low_obs_base": NaN,
+      "epe_low_obs_model": NaN,
+      "delta_epe_low_obs": -0.12273983461011717,
+      "epe_obs_base": NaN,
+      "epe_obs_model": NaN,
+      "delta_epe_obs": NaN,
+      "bootstrap_ci": [
+        -0.051292126439511775,
+        -0.03433501897379756
+      ],
+      "p_value": 0.0,
+      "roc_auc": NaN,
+      "pr_auc": NaN,
+      "optimal_f1": NaN,
+      "mse_obs": NaN,
+      "ause": 1.523491265689384,
+      "uncertainty_contrast": NaN,
+      "total_scenes": 5,
+      "won_scenes": 5,
+      "scene_win_rate": 100.0
+    },
+    "by_scene": {
+      "cave_2": {
+        "baseline_epe": 16.51806731157157,
+        "model_epe": 16.476153612593,
+        "delta_epe": -0.041913698978572,
+        "pct_imp": 0.25374457064483424,
+        "win": true
+      },
+      "market_2": {
+        "baseline_epe": 1.3890726104834858,
+        "model_epe": 1.352206898435038,
+        "delta_epe": -0.03686571204844791,
+        "pct_imp": 2.6539802001866764,
+        "win": true
+      },
+      "mountain_1": {
+        "baseline_epe": 1.643369089736014,
+        "model_epe": 1.5760745910965666,
+        "delta_epe": -0.06729449863944748,
+        "pct_imp": 4.094910818254313,
+        "win": true
+      },
+      "shaman_2": {
+        "baseline_epe": 0.7647670223472678,
+        "model_epe": 0.7258831428325906,
+        "delta_epe": -0.0388838795146772,
+        "pct_imp": 5.08440850330242,
+        "win": true
+      },
+      "sleeping_1": {
+        "baseline_epe": 0.8436878075709149,
+        "model_epe": 0.8143045026808977,
+        "delta_epe": -0.02938330489001717,
+        "pct_imp": 3.4827224746337704,
+        "win": true
+      }
+    }
+  },
+  {
+    "file": "/home/shlok_raman/darkflowx/DarkFlowX/results/darkflow/evaluations/eval_val_20261113_142431.json",
+    "filename": "eval_val_20261113_142431.json",
+    "is_golden": true,
+    "benchmark_label": "Saturation Validation Split (S1-S4 Full)",
+    "benchmark_order": 5,
+    "regime": "saturation",
+    "split": "val",
+    "timestamp": "20261113_142431",
+    "severities": [
+      "S1",
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "samples": 520,
+    "evaluated_model": 1,
+    "checkpoint": "training/checkpoints_saturation/darkflow_best.pt",
+    "config": "darkflow/configs/saturation.yaml",
+    "metrics": {
+      "mean_epe_base": 3.5142453687838637,
+      "mean_epe_model": 3.5013273542746903,
+      "delta_mean_epe": -0.012918014509173403,
+      "pct_imp_mean_epe": 0.3675899988065944,
+      "fl_all_base": 9.536315874895246,
+      "fl_all_model": 9.724336892008866,
+      "delta_fl_all": 0.18802101711361985,
+      "epe_low_obs_base": NaN,
+      "epe_low_obs_model": NaN,
+      "delta_epe_low_obs": -0.0588062190092522,
+      "epe_obs_base": NaN,
+      "epe_obs_model": NaN,
+      "delta_epe_obs": NaN,
+      "bootstrap_ci": [
+        -0.01972838887013495,
+        -0.006415806827135388
+      ],
+      "p_value": 0.0,
+      "roc_auc": NaN,
+      "pr_auc": NaN,
+      "optimal_f1": NaN,
+      "mse_obs": NaN,
+      "ause": 1.5558520244541936,
+      "uncertainty_contrast": NaN,
+      "total_scenes": 3,
+      "won_scenes": 1,
+      "scene_win_rate": 33.33333333333333
+    },
+    "by_scene": {
+      "alley_2": {
+        "baseline_epe": 0.17102087308101507,
+        "model_epe": 0.17569535252239024,
+        "delta_epe": 0.004674479441375168,
+        "pct_imp": -2.733280071117868,
+        "win": false
+      },
+      "ambush_4": {
+        "baseline_epe": 13.64413520693779,
+        "model_epe": 13.584476177580655,
+        "delta_epe": -0.059659029357135296,
+        "pct_imp": 0.4372503530073477,
+        "win": true
+      },
+      "bamboo_1": {
+        "baseline_epe": 0.24203160283516864,
+        "model_epe": 0.24204583876595206,
+        "delta_epe": 1.4235930783423889e-05,
+        "pct_imp": -0.005881847914348201,
+        "win": false
+      }
+    }
+  },
+  {
+    "file": "/home/shlok_raman/darkflowx/DarkFlowX/results/official_benchmarks/eval_val_20261113_142431.json",
+    "filename": "eval_val_20261113_142431.json",
+    "is_golden": true,
+    "benchmark_label": "Saturation Validation Split (S1-S4 Full)",
+    "benchmark_order": 5,
+    "regime": "saturation",
+    "split": "val",
+    "timestamp": "20261113_142431",
+    "severities": [
+      "S1",
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "samples": 520,
+    "evaluated_model": 1,
+    "checkpoint": "training/checkpoints_saturation/darkflow_best.pt",
+    "config": "darkflow/configs/saturation.yaml",
+    "metrics": {
+      "mean_epe_base": 3.5142453687838637,
+      "mean_epe_model": 3.5013273542746903,
+      "delta_mean_epe": -0.012918014509173403,
+      "pct_imp_mean_epe": 0.3675899988065944,
+      "fl_all_base": 9.536315874895246,
+      "fl_all_model": 9.724336892008866,
+      "delta_fl_all": 0.18802101711361985,
+      "epe_low_obs_base": NaN,
+      "epe_low_obs_model": NaN,
+      "delta_epe_low_obs": -0.0588062190092522,
+      "epe_obs_base": NaN,
+      "epe_obs_model": NaN,
+      "delta_epe_obs": NaN,
+      "bootstrap_ci": [
+        -0.01972838887013495,
+        -0.006415806827135388
+      ],
+      "p_value": 0.0,
+      "roc_auc": NaN,
+      "pr_auc": NaN,
+      "optimal_f1": NaN,
+      "mse_obs": NaN,
+      "ause": 1.5558520244541936,
+      "uncertainty_contrast": NaN,
+      "total_scenes": 3,
+      "won_scenes": 1,
+      "scene_win_rate": 33.33333333333333
+    },
+    "by_scene": {
+      "alley_2": {
+        "baseline_epe": 0.17102087308101507,
+        "model_epe": 0.17569535252239024,
+        "delta_epe": 0.004674479441375168,
+        "pct_imp": -2.733280071117868,
+        "win": false
+      },
+      "ambush_4": {
+        "baseline_epe": 13.64413520693779,
+        "model_epe": 13.584476177580655,
+        "delta_epe": -0.059659029357135296,
+        "pct_imp": 0.4372503530073477,
+        "win": true
+      },
+      "bamboo_1": {
+        "baseline_epe": 0.24203160283516864,
+        "model_epe": 0.24204583876595206,
+        "delta_epe": 1.4235930783423889e-05,
+        "pct_imp": -0.005881847914348201,
+        "win": false
+      }
+    }
+  },
+  {
+    "file": "/home/shlok_raman/darkflowx/DarkFlowX/results/darkflow/evaluations/eval_test_20261113_143025.json",
+    "filename": "eval_test_20261113_143025.json",
+    "is_golden": true,
+    "benchmark_label": "Saturation Test Split (S1-S4 Full)",
+    "benchmark_order": 6,
+    "regime": "saturation",
+    "split": "test",
+    "timestamp": "20261113_143025",
+    "severities": [
+      "S1",
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "samples": 980,
+    "evaluated_model": 1,
+    "checkpoint": "training/checkpoints_saturation/darkflow_best.pt",
+    "config": "darkflow/configs/saturation.yaml",
+    "metrics": {
+      "mean_epe_base": 1.3031597625160096,
+      "mean_epe_model": 1.315255449476595,
+      "delta_mean_epe": 0.012095686960585272,
+      "pct_imp_mean_epe": -0.928181433198347,
+      "fl_all_base": 3.382476938058767,
+      "fl_all_model": 3.588458077109858,
+      "delta_fl_all": 0.20598113905109106,
+      "epe_low_obs_base": NaN,
+      "epe_low_obs_model": NaN,
+      "delta_epe_low_obs": 0.00482863690627422,
+      "epe_obs_base": NaN,
+      "epe_obs_model": NaN,
+      "delta_epe_obs": NaN,
+      "bootstrap_ci": [
+        0.00919565900694579,
+        0.014922566758468746
+      ],
+      "p_value": 0.0,
+      "roc_auc": NaN,
+      "pr_auc": NaN,
+      "optimal_f1": NaN,
+      "mse_obs": NaN,
+      "ause": 0.5205139801096247,
+      "uncertainty_contrast": NaN,
+      "total_scenes": 5,
+      "won_scenes": 0,
+      "scene_win_rate": 0.0
+    },
+    "by_scene": {
+      "cave_2": {
+        "baseline_epe": 5.323710029526633,
+        "model_epe": 5.355182176797974,
+        "delta_epe": 0.031472147271340845,
+        "pct_imp": -0.5911694494401163,
+        "win": false
+      },
+      "market_2": {
+        "baseline_epe": 0.4617922629932968,
+        "model_epe": 0.48332823448035184,
+        "delta_epe": 0.02153597148705505,
+        "pct_imp": -4.6635626477283925,
+        "win": false
+      },
+      "mountain_1": {
+        "baseline_epe": 0.4573845968258624,
+        "model_epe": 0.46155197462257075,
+        "delta_epe": 0.004167377796708338,
+        "pct_imp": -0.9111320813225727,
+        "win": false
+      },
+      "shaman_2": {
+        "baseline_epe": 0.1839914250814793,
+        "model_epe": 0.18399738193470605,
+        "delta_epe": 5.956853226740666e-06,
+        "pct_imp": -0.003237571111861716,
+        "win": false
+      },
+      "sleeping_1": {
+        "baseline_epe": 0.08892049815277664,
+        "model_epe": 0.09221747954737167,
+        "delta_epe": 0.0032969813945950277,
+        "pct_imp": -3.7077855647304157,
+        "win": false
+      }
+    }
+  },
+  {
+    "file": "/home/shlok_raman/darkflowx/DarkFlowX/results/official_benchmarks/eval_test_20261113_143025.json",
+    "filename": "eval_test_20261113_143025.json",
+    "is_golden": true,
+    "benchmark_label": "Saturation Test Split (S1-S4 Full)",
+    "benchmark_order": 6,
+    "regime": "saturation",
+    "split": "test",
+    "timestamp": "20261113_143025",
+    "severities": [
+      "S1",
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "samples": 980,
+    "evaluated_model": 1,
+    "checkpoint": "training/checkpoints_saturation/darkflow_best.pt",
+    "config": "darkflow/configs/saturation.yaml",
+    "metrics": {
+      "mean_epe_base": 1.3031597625160096,
+      "mean_epe_model": 1.315255449476595,
+      "delta_mean_epe": 0.012095686960585272,
+      "pct_imp_mean_epe": -0.928181433198347,
+      "fl_all_base": 3.382476938058767,
+      "fl_all_model": 3.588458077109858,
+      "delta_fl_all": 0.20598113905109106,
+      "epe_low_obs_base": NaN,
+      "epe_low_obs_model": NaN,
+      "delta_epe_low_obs": 0.00482863690627422,
+      "epe_obs_base": NaN,
+      "epe_obs_model": NaN,
+      "delta_epe_obs": NaN,
+      "bootstrap_ci": [
+        0.00919565900694579,
+        0.014922566758468746
+      ],
+      "p_value": 0.0,
+      "roc_auc": NaN,
+      "pr_auc": NaN,
+      "optimal_f1": NaN,
+      "mse_obs": NaN,
+      "ause": 0.5205139801096247,
+      "uncertainty_contrast": NaN,
+      "total_scenes": 5,
+      "won_scenes": 0,
+      "scene_win_rate": 0.0
+    },
+    "by_scene": {
+      "cave_2": {
+        "baseline_epe": 5.323710029526633,
+        "model_epe": 5.355182176797974,
+        "delta_epe": 0.031472147271340845,
+        "pct_imp": -0.5911694494401163,
+        "win": false
+      },
+      "market_2": {
+        "baseline_epe": 0.4617922629932968,
+        "model_epe": 0.48332823448035184,
+        "delta_epe": 0.02153597148705505,
+        "pct_imp": -4.6635626477283925,
+        "win": false
+      },
+      "mountain_1": {
+        "baseline_epe": 0.4573845968258624,
+        "model_epe": 0.46155197462257075,
+        "delta_epe": 0.004167377796708338,
+        "pct_imp": -0.9111320813225727,
+        "win": false
+      },
+      "shaman_2": {
+        "baseline_epe": 0.1839914250814793,
+        "model_epe": 0.18399738193470605,
+        "delta_epe": 5.956853226740666e-06,
+        "pct_imp": -0.003237571111861716,
+        "win": false
+      },
+      "sleeping_1": {
+        "baseline_epe": 0.08892049815277664,
+        "model_epe": 0.09221747954737167,
+        "delta_epe": 0.0032969813945950277,
+        "pct_imp": -3.7077855647304157,
+        "win": false
+      }
+    }
+  },
+  {
+    "file": "/home/shlok_raman/darkflowx/DarkFlowX/results/darkflow_saturation/evaluations/eval_test_20261113_185625.json",
+    "filename": "eval_test_20261113_185625.json",
+    "is_golden": false,
+    "benchmark_label": "Historical / Intermediate Check",
+    "benchmark_order": 999,
+    "regime": "saturation",
+    "split": "test",
+    "timestamp": "20261113_185625",
+    "severities": [
+      "S1",
+      "S2",
+      "S3"
+    ],
+    "samples": 735,
+    "evaluated_model": 1,
+    "checkpoint": "training/checkpoints_saturation_s1s3/darkflow_best.pt",
+    "config": "darkflow/configs/saturation.yaml",
+    "metrics": {
+      "mean_epe_base": 1.2518124512871918,
+      "mean_epe_model": 1.2987096801907028,
+      "delta_mean_epe": 0.046897228903511,
+      "pct_imp_mean_epe": -3.74634625620542,
+      "fl_all_base": 3.203404749227673,
+      "fl_all_model": 3.954631074763621,
+      "delta_fl_all": 0.7512263255359479,
+      "epe_low_obs_base": NaN,
+      "epe_low_obs_model": NaN,
+      "delta_epe_low_obs": 0.02222246874477385,
+      "epe_obs_base": NaN,
+      "epe_obs_model": NaN,
+      "delta_epe_obs": NaN,
+      "bootstrap_ci": [
+        0.03893014770001173,
+        0.05469042351469396
+      ],
+      "p_value": 0.0,
+      "roc_auc": NaN,
+      "pr_auc": NaN,
+      "optimal_f1": NaN,
+      "mse_obs": NaN,
+      "ause": 0.4843839791787117,
+      "uncertainty_contrast": NaN,
+      "total_scenes": 5,
+      "won_scenes": 0,
+      "scene_win_rate": 0.0
+    },
+    "by_scene": {
+      "cave_2": {
+        "baseline_epe": 5.20101399729852,
+        "model_epe": 5.235303945281879,
+        "delta_epe": 0.034289947983358715,
+        "pct_imp": -0.6592935147101969,
+        "win": false
+      },
+      "market_2": {
+        "baseline_epe": 0.4327392330785998,
+        "model_epe": 0.4808921081070997,
+        "delta_epe": 0.04815287502849991,
+        "pct_imp": -11.127457680675269,
+        "win": false
+      },
+      "mountain_1": {
+        "baseline_epe": 0.37024685476912933,
+        "model_epe": 0.5185028154428314,
+        "delta_epe": 0.14825596067370206,
+        "pct_imp": -40.04246322798565,
+        "win": false
+      },
+      "shaman_2": {
+        "baseline_epe": 0.17427263753552016,
+        "model_epe": 0.17429064269982228,
+        "delta_epe": 1.8005164302115073e-05,
+        "pct_imp": -0.010331607162624868,
+        "win": false
+      },
+      "sleeping_1": {
+        "baseline_epe": 0.0807895337541898,
+        "model_epe": 0.08455888942188146,
+        "delta_epe": 0.003769355667691654,
+        "pct_imp": -4.665648497440639,
+        "win": false
+      }
+    }
+  },
+  {
+    "file": "/home/shlok_raman/darkflowx/DarkFlowX/results/darkflow_saturation/evaluations/eval_test_20261113_185755.json",
+    "filename": "eval_test_20261113_185755.json",
+    "is_golden": false,
+    "benchmark_label": "Historical / Intermediate Check",
+    "benchmark_order": 999,
+    "regime": "saturation",
+    "split": "test",
+    "timestamp": "20261113_185755",
+    "severities": [
+      "S4"
+    ],
+    "samples": 245,
+    "evaluated_model": 1,
+    "checkpoint": "training/checkpoints_saturation_s1s3/darkflow_best.pt",
+    "config": "darkflow/configs/saturation.yaml",
+    "metrics": {
+      "mean_epe_base": 1.457201696202463,
+      "mean_epe_model": 1.5310544950317364,
+      "delta_mean_epe": 0.07385279882927342,
+      "pct_imp_mean_epe": -5.0681246818293815,
+      "fl_all_base": 3.91969350455205,
+      "fl_all_model": 4.89925096687184,
+      "delta_fl_all": 0.9795574623197898,
+      "epe_low_obs_base": NaN,
+      "epe_low_obs_model": NaN,
+      "delta_epe_low_obs": 0.1931477619677171,
+      "epe_obs_base": NaN,
+      "epe_obs_model": NaN,
+      "delta_epe_obs": NaN,
+      "bootstrap_ci": [
+        0.0594494428485632,
+        0.08991903942078351
+      ],
+      "p_value": 0.0,
+      "roc_auc": NaN,
+      "pr_auc": NaN,
+      "optimal_f1": NaN,
+      "mse_obs": NaN,
+      "ause": 0.6035910508994545,
+      "uncertainty_contrast": NaN,
+      "total_scenes": 5,
+      "won_scenes": 0,
+      "scene_win_rate": 0.0
+    },
+    "by_scene": {
+      "cave_2": {
+        "baseline_epe": 5.691798126210972,
+        "model_epe": 5.782474928972673,
+        "delta_epe": 0.09067680276170087,
+        "pct_imp": -1.5931134722457978,
+        "win": false
+      },
+      "market_2": {
+        "baseline_epe": 0.5489513527373878,
+        "model_epe": 0.5974228616271701,
+        "delta_epe": 0.048471508889782244,
+        "pct_imp": -8.829836860420395,
+        "win": false
+      },
+      "mountain_1": {
+        "baseline_epe": 0.7187978229960617,
+        "model_epe": 0.9279150561410554,
+        "delta_epe": 0.20911723314499375,
+        "pct_imp": -29.09263585042042,
+        "win": false
+      },
+      "shaman_2": {
+        "baseline_epe": 0.21314778771935677,
+        "model_epe": 0.21333816100140007,
+        "delta_epe": 0.00019037328204329906,
+        "pct_imp": -0.08931515737519923,
+        "win": false
+      },
+      "sleeping_1": {
+        "baseline_epe": 0.11331339134853713,
+        "model_epe": 0.13412146741638378,
+        "delta_epe": 0.020808076067846654,
+        "pct_imp": -18.363298300589857,
+        "win": false
+      }
+    }
+  },
+  {
+    "file": "/home/shlok_raman/darkflowx/DarkFlowX/results/darkflow_saturation/evaluations/eval_test_20261113_191445.json",
+    "filename": "eval_test_20261113_191445.json",
+    "is_golden": true,
+    "benchmark_label": "Saturation S1-S3 In-Dist Test (Quadratic Gate)",
+    "benchmark_order": 7,
+    "regime": "saturation",
+    "split": "test",
+    "timestamp": "20261113_191445",
+    "severities": [
+      "S1",
+      "S2",
+      "S3"
+    ],
+    "samples": 735,
+    "evaluated_model": 1,
+    "checkpoint": "training/checkpoints_saturation_s1s3/darkflow_best.pt",
+    "config": "darkflow/configs/saturation.yaml",
+    "metrics": {
+      "mean_epe_base": 1.2518124512871918,
+      "mean_epe_model": 1.2621361220775007,
+      "delta_mean_epe": 0.010323670790308936,
+      "pct_imp_mean_epe": -0.8246978834324178,
+      "fl_all_base": 3.203404749227673,
+      "fl_all_model": 3.352809425805873,
+      "delta_fl_all": 0.14940467657819978,
+      "epe_low_obs_base": NaN,
+      "epe_low_obs_model": NaN,
+      "delta_epe_low_obs": -0.004517443734317617,
+      "epe_obs_base": NaN,
+      "epe_obs_model": NaN,
+      "delta_epe_obs": NaN,
+      "bootstrap_ci": [
+        0.007451823074370622,
+        0.013152968627400697
+      ],
+      "p_value": 0.0,
+      "roc_auc": NaN,
+      "pr_auc": NaN,
+      "optimal_f1": NaN,
+      "mse_obs": NaN,
+      "ause": 0.49189990103802306,
+      "uncertainty_contrast": NaN,
+      "total_scenes": 5,
+      "won_scenes": 1,
+      "scene_win_rate": 20.0
+    },
+    "by_scene": {
+      "cave_2": {
+        "baseline_epe": 5.20101399729852,
+        "model_epe": 5.196120049880475,
+        "delta_epe": -0.0048939474180444975,
+        "pct_imp": 0.09409602474799113,
+        "win": true
+      },
+      "market_2": {
+        "baseline_epe": 0.4327392330785998,
+        "model_epe": 0.4503704253710857,
+        "delta_epe": 0.017631192292485887,
+        "pct_imp": -4.0743225815357205,
+        "win": false
+      },
+      "mountain_1": {
+        "baseline_epe": 0.37024685476912933,
+        "model_epe": 0.4084359606107076,
+        "delta_epe": 0.03818910584157825,
+        "pct_imp": -10.31449838119257,
+        "win": false
+      },
+      "shaman_2": {
+        "baseline_epe": 0.17427263753552016,
+        "model_epe": 0.17427483849784955,
+        "delta_epe": 2.200962329390599e-06,
+        "pct_imp": -0.0012629419973872835,
+        "win": false
+      },
+      "sleeping_1": {
+        "baseline_epe": 0.0807895337541898,
+        "model_epe": 0.08147933602738543,
+        "delta_epe": 0.0006898022731956222,
+        "pct_imp": -0.8538262831104017,
+        "win": false
+      }
+    }
+  },
+  {
+    "file": "/home/shlok_raman/darkflowx/DarkFlowX/results/official_benchmarks/eval_test_20261113_191445.json",
+    "filename": "eval_test_20261113_191445.json",
+    "is_golden": true,
+    "benchmark_label": "Saturation S1-S3 In-Dist Test (Quadratic Gate)",
+    "benchmark_order": 7,
+    "regime": "saturation",
+    "split": "test",
+    "timestamp": "20261113_191445",
+    "severities": [
+      "S1",
+      "S2",
+      "S3"
+    ],
+    "samples": 735,
+    "evaluated_model": 1,
+    "checkpoint": "training/checkpoints_saturation_s1s3/darkflow_best.pt",
+    "config": "darkflow/configs/saturation.yaml",
+    "metrics": {
+      "mean_epe_base": 1.2518124512871918,
+      "mean_epe_model": 1.2621361220775007,
+      "delta_mean_epe": 0.010323670790308936,
+      "pct_imp_mean_epe": -0.8246978834324178,
+      "fl_all_base": 3.203404749227673,
+      "fl_all_model": 3.352809425805873,
+      "delta_fl_all": 0.14940467657819978,
+      "epe_low_obs_base": NaN,
+      "epe_low_obs_model": NaN,
+      "delta_epe_low_obs": -0.004517443734317617,
+      "epe_obs_base": NaN,
+      "epe_obs_model": NaN,
+      "delta_epe_obs": NaN,
+      "bootstrap_ci": [
+        0.007451823074370622,
+        0.013152968627400697
+      ],
+      "p_value": 0.0,
+      "roc_auc": NaN,
+      "pr_auc": NaN,
+      "optimal_f1": NaN,
+      "mse_obs": NaN,
+      "ause": 0.49189990103802306,
+      "uncertainty_contrast": NaN,
+      "total_scenes": 5,
+      "won_scenes": 1,
+      "scene_win_rate": 20.0
+    },
+    "by_scene": {
+      "cave_2": {
+        "baseline_epe": 5.20101399729852,
+        "model_epe": 5.196120049880475,
+        "delta_epe": -0.0048939474180444975,
+        "pct_imp": 0.09409602474799113,
+        "win": true
+      },
+      "market_2": {
+        "baseline_epe": 0.4327392330785998,
+        "model_epe": 0.4503704253710857,
+        "delta_epe": 0.017631192292485887,
+        "pct_imp": -4.0743225815357205,
+        "win": false
+      },
+      "mountain_1": {
+        "baseline_epe": 0.37024685476912933,
+        "model_epe": 0.4084359606107076,
+        "delta_epe": 0.03818910584157825,
+        "pct_imp": -10.31449838119257,
+        "win": false
+      },
+      "shaman_2": {
+        "baseline_epe": 0.17427263753552016,
+        "model_epe": 0.17427483849784955,
+        "delta_epe": 2.200962329390599e-06,
+        "pct_imp": -0.0012629419973872835,
+        "win": false
+      },
+      "sleeping_1": {
+        "baseline_epe": 0.0807895337541898,
+        "model_epe": 0.08147933602738543,
+        "delta_epe": 0.0006898022731956222,
+        "pct_imp": -0.8538262831104017,
+        "win": false
+      }
+    }
+  },
+  {
+    "file": "/home/shlok_raman/darkflowx/DarkFlowX/results/darkflow_saturation/evaluations/eval_test_20261113_192021.json",
+    "filename": "eval_test_20261113_192021.json",
+    "is_golden": true,
+    "benchmark_label": "Saturation S4 Zero-Shot Test (Quadratic Gate)",
+    "benchmark_order": 8,
+    "regime": "saturation",
+    "split": "test",
+    "timestamp": "20261113_192021",
+    "severities": [
+      "S4"
+    ],
+    "samples": 245,
+    "evaluated_model": 1,
+    "checkpoint": "training/checkpoints_saturation_s1s3/darkflow_best.pt",
+    "config": "darkflow/configs/saturation.yaml",
+    "metrics": {
+      "mean_epe_base": 1.457201696202463,
+      "mean_epe_model": 1.481637274215416,
+      "delta_mean_epe": 0.02443557801295304,
+      "pct_imp_mean_epe": -1.6768837201214712,
+      "fl_all_base": 3.91969350455205,
+      "fl_all_model": 4.397861728550366,
+      "delta_fl_all": 0.4781682239983156,
+      "epe_low_obs_base": NaN,
+      "epe_low_obs_model": NaN,
+      "delta_epe_low_obs": 0.07887188512451715,
+      "epe_obs_base": NaN,
+      "epe_obs_model": NaN,
+      "delta_epe_obs": NaN,
+      "bootstrap_ci": [
+        0.018327698484063147,
+        0.031058421684429044
+      ],
+      "p_value": 0.0,
+      "roc_auc": NaN,
+      "pr_auc": NaN,
+      "optimal_f1": NaN,
+      "mse_obs": NaN,
+      "ause": 0.6113746164100511,
+      "uncertainty_contrast": NaN,
+      "total_scenes": 5,
+      "won_scenes": 1,
+      "scene_win_rate": 20.0
+    },
+    "by_scene": {
+      "cave_2": {
+        "baseline_epe": 5.691798126210972,
+        "model_epe": 5.705249098490696,
+        "delta_epe": 0.013450972279724027,
+        "pct_imp": -0.2363220195351225,
+        "win": false
+      },
+      "market_2": {
+        "baseline_epe": 0.5489513527373878,
+        "model_epe": 0.5625875254674834,
+        "delta_epe": 0.013636172730095542,
+        "pct_imp": -2.4840402819116347,
+        "win": false
+      },
+      "mountain_1": {
+        "baseline_epe": 0.7187978229960617,
+        "model_epe": 0.8085003622940609,
+        "delta_epe": 0.0897025392979992,
+        "pct_imp": -12.479522951823228,
+        "win": false
+      },
+      "shaman_2": {
+        "baseline_epe": 0.21314778771935677,
+        "model_epe": 0.2131464726158551,
+        "delta_epe": -1.3151035016811807e-06,
+        "pct_imp": 0.0006169913916313902,
+        "win": true
+      },
+      "sleeping_1": {
+        "baseline_epe": 0.11331339134853713,
+        "model_epe": 0.11870291220898531,
+        "delta_epe": 0.00538952086044818,
+        "pct_imp": -4.756296494445851,
+        "win": false
+      }
+    }
+  },
+  {
+    "file": "/home/shlok_raman/darkflowx/DarkFlowX/results/official_benchmarks/eval_test_20261113_192021.json",
+    "filename": "eval_test_20261113_192021.json",
+    "is_golden": true,
+    "benchmark_label": "Saturation S4 Zero-Shot Test (Quadratic Gate)",
+    "benchmark_order": 8,
+    "regime": "saturation",
+    "split": "test",
+    "timestamp": "20261113_192021",
+    "severities": [
+      "S4"
+    ],
+    "samples": 245,
+    "evaluated_model": 1,
+    "checkpoint": "training/checkpoints_saturation_s1s3/darkflow_best.pt",
+    "config": "darkflow/configs/saturation.yaml",
+    "metrics": {
+      "mean_epe_base": 1.457201696202463,
+      "mean_epe_model": 1.481637274215416,
+      "delta_mean_epe": 0.02443557801295304,
+      "pct_imp_mean_epe": -1.6768837201214712,
+      "fl_all_base": 3.91969350455205,
+      "fl_all_model": 4.397861728550366,
+      "delta_fl_all": 0.4781682239983156,
+      "epe_low_obs_base": NaN,
+      "epe_low_obs_model": NaN,
+      "delta_epe_low_obs": 0.07887188512451715,
+      "epe_obs_base": NaN,
+      "epe_obs_model": NaN,
+      "delta_epe_obs": NaN,
+      "bootstrap_ci": [
+        0.018327698484063147,
+        0.031058421684429044
+      ],
+      "p_value": 0.0,
+      "roc_auc": NaN,
+      "pr_auc": NaN,
+      "optimal_f1": NaN,
+      "mse_obs": NaN,
+      "ause": 0.6113746164100511,
+      "uncertainty_contrast": NaN,
+      "total_scenes": 5,
+      "won_scenes": 1,
+      "scene_win_rate": 20.0
+    },
+    "by_scene": {
+      "cave_2": {
+        "baseline_epe": 5.691798126210972,
+        "model_epe": 5.705249098490696,
+        "delta_epe": 0.013450972279724027,
+        "pct_imp": -0.2363220195351225,
+        "win": false
+      },
+      "market_2": {
+        "baseline_epe": 0.5489513527373878,
+        "model_epe": 0.5625875254674834,
+        "delta_epe": 0.013636172730095542,
+        "pct_imp": -2.4840402819116347,
+        "win": false
+      },
+      "mountain_1": {
+        "baseline_epe": 0.7187978229960617,
+        "model_epe": 0.8085003622940609,
+        "delta_epe": 0.0897025392979992,
+        "pct_imp": -12.479522951823228,
+        "win": false
+      },
+      "shaman_2": {
+        "baseline_epe": 0.21314778771935677,
+        "model_epe": 0.2131464726158551,
+        "delta_epe": -1.3151035016811807e-06,
+        "pct_imp": 0.0006169913916313902,
+        "win": true
+      },
+      "sleeping_1": {
+        "baseline_epe": 0.11331339134853713,
+        "model_epe": 0.11870291220898531,
+        "delta_epe": 0.00538952086044818,
+        "pct_imp": -4.756296494445851,
+        "win": false
+      }
+    }
+  },
+  {
+    "file": "/home/shlok_raman/darkflowx/DarkFlowX/results/darkflow_combined/evaluations/eval_val_20261113_193214.json",
+    "filename": "eval_val_20261113_193214.json",
+    "is_golden": false,
+    "benchmark_label": "Historical / Intermediate Check",
+    "benchmark_order": 999,
+    "regime": "combined",
+    "split": "val",
+    "timestamp": "20261113_193214",
+    "severities": [
+      "S1",
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "samples": 520,
+    "evaluated_model": 0,
+    "checkpoint": null,
+    "config": "darkflow/configs/combined.yaml",
+    "metrics": {
+      "mean_epe_base": 6.793808568555575,
+      "mean_epe_model": NaN,
+      "delta_mean_epe": null,
+      "pct_imp_mean_epe": null,
+      "fl_all_base": 25.41200582629455,
+      "fl_all_model": NaN,
+      "delta_fl_all": null,
+      "epe_low_obs_base": NaN,
+      "epe_low_obs_model": NaN,
+      "delta_epe_low_obs": null,
+      "epe_obs_base": NaN,
+      "epe_obs_model": NaN,
+      "delta_epe_obs": NaN,
+      "bootstrap_ci": [
+        NaN,
+        NaN
+      ],
+      "p_value": NaN,
+      "roc_auc": NaN,
+      "pr_auc": NaN,
+      "optimal_f1": NaN,
+      "mse_obs": NaN,
+      "ause": NaN,
+      "uncertainty_contrast": NaN,
+      "total_scenes": 3,
+      "won_scenes": 0,
+      "scene_win_rate": 0.0
+    },
+    "by_scene": {
+      "alley_2": {
+        "baseline_epe": 1.7452620755196835,
+        "model_epe": NaN,
+        "delta_epe": null,
+        "pct_imp": null,
+        "win": false
+      },
+      "ambush_4": {
+        "baseline_epe": 23.160999227315187,
+        "model_epe": NaN,
+        "delta_epe": null,
+        "pct_imp": null,
+        "win": false
+      },
+      "bamboo_1": {
+        "baseline_epe": 1.153577488523965,
+        "model_epe": NaN,
+        "delta_epe": null,
+        "pct_imp": null,
+        "win": false
+      }
+    }
+  },
+  {
+    "file": "/home/shlok_raman/darkflowx/DarkFlowX/results/darkflow_combined/evaluations/eval_val_20261113_235748.json",
+    "filename": "eval_val_20261113_235748.json",
+    "is_golden": true,
+    "benchmark_label": "Combined Validation Split (3 Scenes)",
+    "benchmark_order": 2,
+    "regime": "combined",
+    "split": "val",
+    "timestamp": "20261113_235748",
+    "severities": [
+      "S1",
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "samples": 520,
+    "evaluated_model": 1,
+    "checkpoint": "training/checkpoints_combined/darkflow_best.pt",
+    "config": "darkflow/configs/combined.yaml",
+    "metrics": {
+      "mean_epe_base": 6.793808568555575,
+      "mean_epe_model": 6.671092365639141,
+      "delta_mean_epe": -0.12271620291643437,
+      "pct_imp_mean_epe": 1.8062946825498343,
+      "fl_all_base": 25.41200582629455,
+      "fl_all_model": 24.626401525698,
+      "delta_fl_all": -0.7856043005965496,
+      "epe_low_obs_base": NaN,
+      "epe_low_obs_model": NaN,
+      "delta_epe_low_obs": -0.22549092081876765,
+      "epe_obs_base": NaN,
+      "epe_obs_model": NaN,
+      "delta_epe_obs": NaN,
+      "bootstrap_ci": [
+        -0.2213802307844162,
+        -0.05049836393445732
+      ],
+      "p_value": 0.0,
+      "roc_auc": NaN,
+      "pr_auc": NaN,
+      "optimal_f1": NaN,
+      "mse_obs": NaN,
+      "ause": 3.445237604410459,
+      "uncertainty_contrast": NaN,
+      "total_scenes": 3,
+      "won_scenes": 3,
+      "scene_win_rate": 100.0
+    },
+    "by_scene": {
+      "alley_2": {
+        "baseline_epe": 1.7452620755196835,
+        "model_epe": 1.703592513174731,
+        "delta_epe": -0.04166956234495256,
+        "pct_imp": 2.387581952844801,
+        "win": true
+      },
+      "ambush_4": {
+        "baseline_epe": 23.160999227315187,
+        "model_epe": 22.85473738797009,
+        "delta_epe": -0.30626183934509754,
+        "pct_imp": 1.3223170396893074,
+        "win": true
+      },
+      "bamboo_1": {
+        "baseline_epe": 1.153577488523965,
+        "model_epe": 1.0696811831119108,
+        "delta_epe": -0.08389630541205406,
+        "pct_imp": 7.272706536550203,
+        "win": true
+      }
+    }
+  },
+  {
+    "file": "/home/shlok_raman/darkflowx/DarkFlowX/results/official_benchmarks/eval_val_20261113_235748.json",
+    "filename": "eval_val_20261113_235748.json",
+    "is_golden": true,
+    "benchmark_label": "Combined Validation Split (3 Scenes)",
+    "benchmark_order": 2,
+    "regime": "combined",
+    "split": "val",
+    "timestamp": "20261113_235748",
+    "severities": [
+      "S1",
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "samples": 520,
+    "evaluated_model": 1,
+    "checkpoint": "training/checkpoints_combined/darkflow_best.pt",
+    "config": "darkflow/configs/combined.yaml",
+    "metrics": {
+      "mean_epe_base": 6.793808568555575,
+      "mean_epe_model": 6.671092365639141,
+      "delta_mean_epe": -0.12271620291643437,
+      "pct_imp_mean_epe": 1.8062946825498343,
+      "fl_all_base": 25.41200582629455,
+      "fl_all_model": 24.626401525698,
+      "delta_fl_all": -0.7856043005965496,
+      "epe_low_obs_base": NaN,
+      "epe_low_obs_model": NaN,
+      "delta_epe_low_obs": -0.22549092081876765,
+      "epe_obs_base": NaN,
+      "epe_obs_model": NaN,
+      "delta_epe_obs": NaN,
+      "bootstrap_ci": [
+        -0.2213802307844162,
+        -0.05049836393445732
+      ],
+      "p_value": 0.0,
+      "roc_auc": NaN,
+      "pr_auc": NaN,
+      "optimal_f1": NaN,
+      "mse_obs": NaN,
+      "ause": 3.445237604410459,
+      "uncertainty_contrast": NaN,
+      "total_scenes": 3,
+      "won_scenes": 3,
+      "scene_win_rate": 100.0
+    },
+    "by_scene": {
+      "alley_2": {
+        "baseline_epe": 1.7452620755196835,
+        "model_epe": 1.703592513174731,
+        "delta_epe": -0.04166956234495256,
+        "pct_imp": 2.387581952844801,
+        "win": true
+      },
+      "ambush_4": {
+        "baseline_epe": 23.160999227315187,
+        "model_epe": 22.85473738797009,
+        "delta_epe": -0.30626183934509754,
+        "pct_imp": 1.3223170396893074,
+        "win": true
+      },
+      "bamboo_1": {
+        "baseline_epe": 1.153577488523965,
+        "model_epe": 1.0696811831119108,
+        "delta_epe": -0.08389630541205406,
+        "pct_imp": 7.272706536550203,
+        "win": true
+      }
+    }
+  },
+  {
+    "file": "/home/shlok_raman/darkflowx/DarkFlowX/results/darkflow_combined/evaluations/eval_test_20261114_000314.json",
+    "filename": "eval_test_20261114_000314.json",
+    "is_golden": true,
+    "benchmark_label": "Combined Held-Out Test (5 Unseen Scenes)",
+    "benchmark_order": 1,
+    "regime": "combined",
+    "split": "test",
+    "timestamp": "20261114_000314",
+    "severities": [
+      "S1",
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "samples": 980,
+    "evaluated_model": 1,
+    "checkpoint": "training/checkpoints_combined/darkflow_best.pt",
+    "config": "darkflow/configs/combined.yaml",
+    "metrics": {
+      "mean_epe_base": 6.433376119095756,
+      "mean_epe_model": 6.318826655154021,
+      "delta_mean_epe": -0.11454946394173504,
+      "pct_imp_mean_epe": 1.7805497738850615,
+      "fl_all_base": 25.931949354784923,
+      "fl_all_model": 25.174873436329804,
+      "delta_fl_all": -0.7570759184551186,
+      "epe_low_obs_base": NaN,
+      "epe_low_obs_model": NaN,
+      "delta_epe_low_obs": -0.15820679361702972,
+      "epe_obs_base": NaN,
+      "epe_obs_model": NaN,
+      "delta_epe_obs": NaN,
+      "bootstrap_ci": [
+        -0.1353228110820055,
+        -0.09491046331822874
+      ],
+      "p_value": 0.0,
+      "roc_auc": NaN,
+      "pr_auc": NaN,
+      "optimal_f1": NaN,
+      "mse_obs": NaN,
+      "ause": 2.494414315157931,
+      "uncertainty_contrast": NaN,
+      "total_scenes": 5,
+      "won_scenes": 5,
+      "scene_win_rate": 100.0
+    },
+    "by_scene": {
+      "cave_2": {
+        "baseline_epe": 24.959129504555342,
+        "model_epe": 24.59557470557641,
+        "delta_epe": -0.3635547989789316,
+        "pct_imp": 1.4566004752392445,
+        "win": true
+      },
+      "market_2": {
+        "baseline_epe": 2.0758879190424877,
+        "model_epe": 2.0343233280416047,
+        "delta_epe": -0.041564591000883055,
+        "pct_imp": 2.0022560283531545,
+        "win": true
+      },
+      "mountain_1": {
+        "baseline_epe": 2.4091277000855427,
+        "model_epe": 2.3580025522684562,
+        "delta_epe": -0.051125147817086436,
+        "pct_imp": 2.122143538313519,
+        "win": true
+      },
+      "shaman_2": {
+        "baseline_epe": 1.3050495367877337,
+        "model_epe": 1.2249924412795477,
+        "delta_epe": -0.08005709550818607,
+        "pct_imp": 6.134410476497289,
+        "win": true
+      },
+      "sleeping_1": {
+        "baseline_epe": 1.4176859350076743,
+        "model_epe": 1.3812402486040884,
+        "delta_epe": -0.03644568640358581,
+        "pct_imp": 2.5707870483590933,
+        "win": true
+      }
+    }
+  },
+  {
+    "file": "/home/shlok_raman/darkflowx/DarkFlowX/results/official_benchmarks/eval_test_20261114_000314.json",
+    "filename": "eval_test_20261114_000314.json",
+    "is_golden": true,
+    "benchmark_label": "Combined Held-Out Test (5 Unseen Scenes)",
+    "benchmark_order": 1,
+    "regime": "combined",
+    "split": "test",
+    "timestamp": "20261114_000314",
+    "severities": [
+      "S1",
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "samples": 980,
+    "evaluated_model": 1,
+    "checkpoint": "training/checkpoints_combined/darkflow_best.pt",
+    "config": "darkflow/configs/combined.yaml",
+    "metrics": {
+      "mean_epe_base": 6.433376119095756,
+      "mean_epe_model": 6.318826655154021,
+      "delta_mean_epe": -0.11454946394173504,
+      "pct_imp_mean_epe": 1.7805497738850615,
+      "fl_all_base": 25.931949354784923,
+      "fl_all_model": 25.174873436329804,
+      "delta_fl_all": -0.7570759184551186,
+      "epe_low_obs_base": NaN,
+      "epe_low_obs_model": NaN,
+      "delta_epe_low_obs": -0.15820679361702972,
+      "epe_obs_base": NaN,
+      "epe_obs_model": NaN,
+      "delta_epe_obs": NaN,
+      "bootstrap_ci": [
+        -0.1353228110820055,
+        -0.09491046331822874
+      ],
+      "p_value": 0.0,
+      "roc_auc": NaN,
+      "pr_auc": NaN,
+      "optimal_f1": NaN,
+      "mse_obs": NaN,
+      "ause": 2.494414315157931,
+      "uncertainty_contrast": NaN,
+      "total_scenes": 5,
+      "won_scenes": 5,
+      "scene_win_rate": 100.0
+    },
+    "by_scene": {
+      "cave_2": {
+        "baseline_epe": 24.959129504555342,
+        "model_epe": 24.59557470557641,
+        "delta_epe": -0.3635547989789316,
+        "pct_imp": 1.4566004752392445,
+        "win": true
+      },
+      "market_2": {
+        "baseline_epe": 2.0758879190424877,
+        "model_epe": 2.0343233280416047,
+        "delta_epe": -0.041564591000883055,
+        "pct_imp": 2.0022560283531545,
+        "win": true
+      },
+      "mountain_1": {
+        "baseline_epe": 2.4091277000855427,
+        "model_epe": 2.3580025522684562,
+        "delta_epe": -0.051125147817086436,
+        "pct_imp": 2.122143538313519,
+        "win": true
+      },
+      "shaman_2": {
+        "baseline_epe": 1.3050495367877337,
+        "model_epe": 1.2249924412795477,
+        "delta_epe": -0.08005709550818607,
+        "pct_imp": 6.134410476497289,
+        "win": true
+      },
+      "sleeping_1": {
+        "baseline_epe": 1.4176859350076743,
+        "model_epe": 1.3812402486040884,
+        "delta_epe": -0.03644568640358581,
+        "pct_imp": 2.5707870483590933,
+        "win": true
+      }
+    }
+  }
+]
